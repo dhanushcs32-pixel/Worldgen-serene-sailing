@@ -3,16 +3,16 @@
   "argument": {
     "type": "minecraft:range_choice",
     "input": "sereneworldgen:terrain_offset",
-    "min_inclusive": -0.492,
+    "min_inclusive": -0.508,
     "max_exclusive": 100.0,
     "when_in_range": {
       "type": "minecraft:clamp",
       "input": {
         "type": "minecraft:add",
-        "argument1": 3.30,
+        "argument1": 4.57,
         "argument2": {
           "type": "minecraft:mul",
-          "argument1": 6.4,
+          "argument1": 8.7,
           "argument2": "sereneworldgen:terrain_offset"
         }
       },
