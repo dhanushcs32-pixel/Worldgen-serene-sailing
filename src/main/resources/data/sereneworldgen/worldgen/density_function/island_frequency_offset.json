@@ -1,0 +1,10 @@
+{
+  "type": "sereneworldgen:island_frequency_offset",
+  "natural_offset": {
+    "type": "minecraft:add",
+    "argument1": "minecraft:overworld/offset",
+    "argument2": "sereneworldgen:ocean_depth_offset"
+  },
+  "mask": "sereneworldgen:island_frequency_mask",
+  "deep_floor": -1.05
+}

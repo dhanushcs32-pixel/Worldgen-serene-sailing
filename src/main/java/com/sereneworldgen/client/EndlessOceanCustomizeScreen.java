@@ -1,0 +1,120 @@
+package com.sereneworldgen.client;
+
+import com.sereneworldgen.config.SereneWorldgenConfig;
+import com.sereneworldgen.util.SereneWorldgenRuntime;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.Locale;
+
+/**
+ * World-preset customization screen opened via the "Customize" button on Create New World
+ * when "Serene Sailing - Endless Ocean" is selected.
+ */
+public class EndlessOceanCustomizeScreen extends Screen {
+
+    private final Screen parent;
+    private double selectedFrequency;
+    private FrequencySlider slider;
+
+    public EndlessOceanCustomizeScreen(Screen parent) {
+        super(Component.translatable("screen.sereneworldgen.customize.title"));
+        this.parent = parent;
+        this.selectedFrequency = SereneWorldgenConfig.getIslandFrequency();
+    }
+
+    @Override
+    protected void init() {
+        int centerX = this.width / 2;
+        int centerY = this.height / 2;
+
+        this.slider = new FrequencySlider(centerX - 130, centerY - 20, 260, 20, this.selectedFrequency);
+        this.addRenderableWidget(this.slider);
+
+        this.addRenderableWidget(Button.builder(
+                        Component.translatable("screen.sereneworldgen.customize.reset"),
+                        btn -> this.slider.setFrequency(SereneWorldgenRuntime.DEFAULT_FREQUENCY))
+                .bounds(centerX - 100, centerY + 10, 200, 20)
+                .build());
+
+        this.addRenderableWidget(Button.builder(
+                        CommonComponents.GUI_DONE,
+                        btn -> {
+                            SereneWorldgenConfig.setIslandFrequency(this.selectedFrequency);
+                            this.onClose();
+                        })
+                .bounds(centerX - 155, this.height - 28, 150, 20)
+                .build());
+
+        this.addRenderableWidget(Button.builder(
+                        CommonComponents.GUI_CANCEL,
+                        btn -> this.onClose())
+                .bounds(centerX + 5, this.height - 28, 150, 20)
+                .build());
+    }
+
+    @Override
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        int centerX = this.width / 2;
+        int centerY = this.height / 2;
+
+        guiGraphics.drawCenteredString(this.font, this.title, centerX, 24, 0xFFFFFF);
+        guiGraphics.drawCenteredString(
+                this.font,
+                Component.translatable("screen.sereneworldgen.customize.subtitle"),
+                centerX, centerY - 40, 0xA0A0A0);
+    }
+
+    @Override
+    public void onClose() {
+        if (this.minecraft != null) {
+            this.minecraft.setScreen(this.parent);
+        }
+    }
+
+    private final class FrequencySlider extends AbstractSliderButton {
+        FrequencySlider(int x, int y, int width, int height, double initialValue) {
+            super(x, y, width, height, Component.empty(), Mth.clamp(initialValue, 0.0, 1.0));
+            this.updateMessage();
+        }
+
+        void setFrequency(double freq) {
+            this.value = Mth.clamp(Math.round(freq * 100.0) / 100.0, 0.0, 1.0);
+            this.applyValue();
+            this.updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            double snapped = Math.round(this.value * 100.0) / 100.0;
+            int percent = (int) Math.round(snapped * 100.0);
+            String decimal = String.format(Locale.ROOT, "%.2f", snapped);
+            this.setMessage(Component.translatable("screen.sereneworldgen.customize.slider", percent, decimal));
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (keyCode == GLFW.GLFW_KEY_LEFT) {
+                this.setFrequency(EndlessOceanCustomizeScreen.this.selectedFrequency - 0.01);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+                this.setFrequency(EndlessOceanCustomizeScreen.this.selectedFrequency + 0.01);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+
+        @Override
+        protected void applyValue() {
+            EndlessOceanCustomizeScreen.this.selectedFrequency = Math.round(this.value * 100.0) / 100.0;
+        }
+    }
+}
