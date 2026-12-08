@@ -2,13 +2,19 @@ package com.sereneworldgen;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
+import com.sereneworldgen.config.SereneWorldgenConfig;
 import com.sereneworldgen.datagen.DataGenerators;
+import com.sereneworldgen.command.SereneIslandsCommand;
 import com.sereneworldgen.handler.SpawnIslandHandler;
+import com.sereneworldgen.worldgen.IslandFrequencyMask;
+import com.sereneworldgen.worldgen.IslandFrequencyOffset;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -25,12 +31,20 @@ public class SereneOceanWorldgen {
     public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<SpawnIslandBias>> SPAWN_ISLAND_BIAS =
             DENSITY_FUNCTION_TYPES.register("spawn_island_bias", () -> SpawnIslandBias.CODEC);
 
-    public SereneOceanWorldgen(IEventBus modEventBus) {
+    public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<IslandFrequencyMask>> ISLAND_FREQUENCY_MASK =
+            DENSITY_FUNCTION_TYPES.register("island_frequency_mask", () -> IslandFrequencyMask.CODEC);
+
+    public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<IslandFrequencyOffset>> ISLAND_FREQUENCY_OFFSET =
+            DENSITY_FUNCTION_TYPES.register("island_frequency_offset", () -> IslandFrequencyOffset.CODEC);
+
+    public SereneOceanWorldgen(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("[SereneOceanWorldgen] Initializing Oceanic Worldgen Presets.");
         DENSITY_FUNCTION_TYPES.register(modEventBus);
         modEventBus.addListener(DataGenerators::gatherData);
 
-        // Register game event listeners for guaranteed island spawn and sheep placement
+        modContainer.registerConfig(ModConfig.Type.COMMON, SereneWorldgenConfig.SPEC);
+
         NeoForge.EVENT_BUS.register(SpawnIslandHandler.class);
+        NeoForge.EVENT_BUS.register(SereneIslandsCommand.class);
     }
 }

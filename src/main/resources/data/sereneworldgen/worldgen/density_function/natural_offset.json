@@ -1,6 +1,7 @@
 {
-  "type": "minecraft:add",
-  "argument1": "minecraft:overworld/offset",
-  "argument2": "sereneworldgen:ocean_depth_offset"
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": "sereneworldgen:island_frequency_offset"
+  }
 }
-

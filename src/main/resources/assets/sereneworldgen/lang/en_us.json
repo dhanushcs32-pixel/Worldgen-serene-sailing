@@ -1,4 +1,13 @@
 {
   "generator.sereneworldgen.endless_ocean": "Serene Sailing - Endless Ocean",
-  "generator.sereneworldgen.endless_ocean.description": "Vast open oceans with abyssal trenches and distant archipelago clusters for sailing voyages."
+  "generator.sereneworldgen.endless_ocean.description": "Vast open oceans with abyssal trenches and distant archipelago clusters for sailing voyages.",
+  "screen.sereneworldgen.customize.title": "Customize Endless Ocean",
+  "screen.sereneworldgen.customize.subtitle": "Adjust how frequently islands and island chains generate (saved per world)",
+  "screen.sereneworldgen.customize.slider": "Island Frequency: %s%% (%s)",
+  "screen.sereneworldgen.customize.reset": "Reset to Default (90%)",
+  "sereneworldgen.configuration.title": "OceanWorldGen Configuration",
+  "sereneworldgen.configuration.section.sereneworldgen.common.toml": "World Generation Settings",
+  "sereneworldgen.configuration.section.sereneworldgen.common.toml.title": "OceanWorldGen Settings",
+  "sereneworldgen.configuration.islandFrequency": "Island Frequency (0.00 - 1.00)",
+  "sereneworldgen.configuration.islandFrequency.tooltip": "Controls island & archipelago spawn frequency in new Endless Ocean worlds. 0.90 (90%) is the original default."
 }

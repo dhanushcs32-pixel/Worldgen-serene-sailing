@@ -1,28 +1,43 @@
 {
-  "type": "minecraft:cache_2d",
+  "type": "minecraft:flat_cache",
   "argument": {
-    "type": "minecraft:range_choice",
-    "input": "sereneworldgen:terrain_offset",
-    "min_inclusive": -0.508,
-    "max_exclusive": 100.0,
-    "when_in_range": {
-      "type": "minecraft:clamp",
-      "input": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "minecraft:range_choice",
+      "input": "sereneworldgen:terrain_offset",
+      "min_inclusive": -0.508,
+      "max_exclusive": 100.0,
+      "when_in_range": {
+        "type": "minecraft:clamp",
+        "input": {
+          "type": "minecraft:add",
+          "argument1": 4.57,
+          "argument2": {
+            "type": "minecraft:mul",
+            "argument1": 8.7,
+            "argument2": "sereneworldgen:terrain_offset"
+          }
+        },
+        "min": 0.15,
+        "max": 0.6
+      },
+      "when_out_of_range": {
         "type": "minecraft:add",
-        "argument1": 4.57,
+        "argument1": -0.85,
         "argument2": {
           "type": "minecraft:mul",
-          "argument1": 8.7,
-          "argument2": "sereneworldgen:terrain_offset"
+          "argument1": "sereneworldgen:island_frequency_mask",
+          "argument2": {
+            "type": "minecraft:add",
+            "argument1": 0.85,
+            "argument2": {
+              "type": "minecraft:min",
+              "argument1": "sereneworldgen:continents",
+              "argument2": 0.14
+            }
+          }
         }
-      },
-      "min": 0.15,
-      "max": 0.6
-    },
-    "when_out_of_range": {
-      "type": "minecraft:min",
-      "argument1": "sereneworldgen:continents",
-      "argument2": 0.14
+      }
     }
   }
 }

@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
@@ -58,6 +59,10 @@ public class DataGenerators {
     /** The Serene Sailing noise router preset. */
     public static final ResourceKey<NoiseGeneratorSettings> ENDLESS_OCEAN_KEY =
             ResourceKey.create(Registries.NOISE_SETTINGS, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
+
+    /** The Serene Sailing world preset key (used to register the Customize screen). */
+    public static final ResourceKey<WorldPreset> ENDLESS_OCEAN_PRESET =
+            ResourceKey.create(Registries.WORLD_PRESET, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
 
     /**
      * Wraps a density-function lookup so that vanilla's overworld depth / sloped_cheese resolve to the

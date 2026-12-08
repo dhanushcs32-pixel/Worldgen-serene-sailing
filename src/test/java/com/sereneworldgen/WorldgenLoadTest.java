@@ -2,7 +2,9 @@ package com.sereneworldgen;
 
 import com.sereneworldgen.handler.SpawnIslandHandler;
 import com.sereneworldgen.handler.SpawnSearchPattern;
+import com.sereneworldgen.worldgen.IslandFrequencyOffset;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -96,5 +98,36 @@ public class WorldgenLoadTest {
                 "MAX_SEARCH_RADIUS must be a whole number of rings");
         assertEquals(289, SpawnSearchPattern.candidateCount(SpawnIslandHandler.MAX_SEARCH_LAYERS),
                 "rings 0..8 must contain 289 candidates");
+    }
+
+    @Test
+    @DisplayName("IslandFrequencyOffset: 90% passthrough, <90% preserves trenches & submerges peaks, 100% lifts only seamounts")
+    void testIslandFrequencyOffsetRegimes() {
+        var ctx = new DummyContext(1000, 64, 1000);
+
+        // 90% default: exact passthrough
+        var atDefault = new IslandFrequencyOffset(DensityFunctions.constant(-0.20), DensityFunctions.constant(0.0), -1.05, 0.90);
+        assertEquals(-0.20, atDefault.compute(ctx), 1e-9);
+
+        // <90% suppressed (mask=0): land submerged to deepFloor, existing trenches preserved
+        var suppressedLand = new IslandFrequencyOffset(DensityFunctions.constant(0.10), DensityFunctions.constant(0.0), -1.05, 0.30);
+        assertEquals(-1.05, suppressedLand.compute(ctx), 1e-9);
+        var preservedTrench = new IslandFrequencyOffset(DensityFunctions.constant(-1.40), DensityFunctions.constant(0.0), -1.05, 0.30);
+        assertEquals(-1.40, preservedTrench.compute(ctx), 1e-9);
+
+        // 100%: open ocean untouched, near-surface seamount gently lifted
+        var openOcean = new IslandFrequencyOffset(DensityFunctions.constant(-0.80), DensityFunctions.constant(1.0), -1.05, 1.00);
+        assertEquals(-0.80, openOcean.compute(ctx), 1e-9);
+        var seamount = new IslandFrequencyOffset(DensityFunctions.constant(-0.50), DensityFunctions.constant(1.0), -1.05, 1.00);
+        assertTrue(seamount.compute(ctx) > -0.50 && seamount.compute(ctx) <= -0.45, "seamount should rise gently without creating continents");
+        // Uniform two-stage submergence: at m=0.60 both peaks and plains sit cleanly below sea level (-0.508)
+        var peakAt060 = new IslandFrequencyOffset(DensityFunctions.constant(0.20), DensityFunctions.constant(0.60), -1.05, 0.30);
+        var plainsAt060 = new IslandFrequencyOffset(DensityFunctions.constant(-0.46), DensityFunctions.constant(0.60), -1.05, 0.30);
+        assertTrue(peakAt060.compute(ctx) < -0.508, "mountain peak must submerge cleanly with coast at m=0.60");
+        assertEquals(peakAt060.compute(ctx), plainsAt060.compute(ctx), 1e-9, "uniformSubmergenceAt060");
+
+        // At m=0.80 plains are untouched while mountains gently roll down
+        var plainsAt080 = new IslandFrequencyOffset(DensityFunctions.constant(-0.46), DensityFunctions.constant(0.80), -1.05, 0.30);
+        assertEquals(-0.46, plainsAt080.compute(ctx), 1e-9);
     }
 }

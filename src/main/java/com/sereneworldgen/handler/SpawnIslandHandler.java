@@ -2,6 +2,9 @@ package com.sereneworldgen.handler;
 
 import com.mojang.logging.LogUtils;
 import com.sereneworldgen.datagen.DataGenerators;
+import com.sereneworldgen.util.SereneLevelDataAccess;
+import com.sereneworldgen.util.SereneWorldgenRuntime;
+import com.sereneworldgen.util.StructureDryLandGuard;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -28,10 +31,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.level.storage.WorldData;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
@@ -39,22 +44,18 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BiFunction;
 
 public class SpawnIslandHandler {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static final int SEARCH_STEP = 16;
-    /**
-     * How far from (0, 0) the spawn search looks. This matches the guaranteed starter-island bias
-     * (SpawnIslandBias.DEFAULT_RADIUS = 130); the island shoreline is ~60 blocks out, so this is generous.
-     */
     public static final int MAX_SEARCH_RADIUS = 128;
     public static final int MAX_SEARCH_LAYERS = MAX_SEARCH_RADIUS / SEARCH_STEP;
     public static final int FOOTPRINT_RADIUS = 24;
     public static final double REQUIRED_LAND_RATIO = 0.65;
 
-    /** How long (ticks) to keep retrying the starter flock while the spawn chunk finishes loading. */
     private static final int STARTER_FLOCK_MAX_WAIT_TICKS = 20 * 30;
 
     public record ColumnSample(int surfaceY, boolean isSolidDry) {}
@@ -70,26 +71,28 @@ public class SpawnIslandHandler {
         }
     }
 
-    /** Server-thread only (all handlers below run on the server thread). */
     private static final List<PendingFlock> PENDING_FLOCKS = new ArrayList<>();
 
-    /**
-     * True only for worlds generated with the Serene Sailing "endless_ocean" noise settings.
-     * Without this guard the handlers below would also move spawn and add sheep in vanilla worlds.
-     */
     public static boolean isEndlessOcean(ServerLevel level) {
         return level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noiseGenerator
                 && noiseGenerator.generatorSettings().is(DataGenerators.ENDLESS_OCEAN_KEY);
     }
 
-    /**
-     * Pure decision helper for early exit during radial search.
-     * If after searching the inner island core (rings 0..2, up to radius 32) we have already found
-     * an island with strong dry land (>= 65%), but the climate is non-habitable (e.g. desert, badlands, snowy),
-     * further outer rings will remain in the same macro-biome. Avoid scanning outer rings needlessly.
-     */
     public static boolean shouldEarlyExit(int layer, double bestLandRatio, BlockPos bestCandidate) {
         return layer >= 2 && bestLandRatio >= REQUIRED_LAND_RATIO && bestCandidate != null;
+    }
+
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        WorldData worldData = event.getServer().getWorldData();
+        double freq = (worldData instanceof SereneLevelDataAccess access)
+                ? access.sereneworldgen$getIslandFrequency()
+                : SereneWorldgenRuntime.DEFAULT_FREQUENCY;
+        long seed = worldData.worldGenOptions().seed();
+        SereneWorldgenRuntime.setActiveWorld(freq, seed);
+        StructureDryLandGuard.clearCache();
+        LOGGER.info("[SereneOceanWorldgen] Active world locked: island frequency {}% ({}), seed {}",
+                Math.round(freq * 100.0), String.format(Locale.ROOT, "%.2f", freq), seed);
     }
 
     @SubscribeEvent
@@ -109,7 +112,6 @@ public class SpawnIslandHandler {
             double bestLandRatio = 0.0;
             Long2ObjectMap<ColumnSample> columnCache = new Long2ObjectOpenHashMap<>();
 
-            // Spiral outward from (0, 0) in concentric square rings, nearest ring first
             for (int layer = 0; layer <= MAX_SEARCH_LAYERS; layer++) {
                 for (int[] point : SpawnSearchPattern.ring(layer, SEARCH_STEP)) {
                     EvaluationResult result = evaluateCandidate(serverLevel, point[0], point[1], columnCache);
@@ -130,7 +132,6 @@ public class SpawnIslandHandler {
                 }
             }
 
-            // Fallback: If no candidate met the strict island validation threshold, choose the best candidate
             if (bestCandidate != null && bestLandRatio > 0.0) {
                 LOGGER.warn("[SereneOceanWorldgen] Strict island threshold not met; falling back to best candidate at {} (dry land: {}%)",
                         bestCandidate, Math.round(bestLandRatio * 100));
@@ -153,30 +154,22 @@ public class SpawnIslandHandler {
             ChunkGenerator generator = chunkSource.getGenerator();
             RandomState randomState = chunkSource.randomState();
 
-            // Query surface elevation at candidate center
             ColumnSample centerSample = getOrComputeColumn(level, chunkSource, generator, randomState, cache, candX, candZ);
             int surfaceY = centerSample.surfaceY();
 
-            // Submerged candidates (below sea level Y=63) cannot serve as dry starter spawn
             if (surfaceY < 63 || !centerSample.isSolidDry()) {
                 return new EvaluationResult(new BlockPos(candX, Math.max(surfaceY, 64), candZ), 0.0, false);
             }
 
-            // surfaceY already represents the first free air block above ground (highest_solid_y + 1).
-            // Player feet spawn directly at centerSurfacePos.
             BlockPos centerSurfacePos = new BlockPos(candX, surfaceY, candZ);
 
             int totalColumns = 0;
             int solidDryColumns = 0;
 
-            // Sample footprint within FOOTPRINT_RADIUS using cached non-blocking queries
             for (int dx = -FOOTPRINT_RADIUS; dx <= FOOTPRINT_RADIUS; dx += 8) {
                 for (int dz = -FOOTPRINT_RADIUS; dz <= FOOTPRINT_RADIUS; dz += 8) {
                     totalColumns++;
-                    int sampleX = candX + dx;
-                    int sampleZ = candZ + dz;
-
-                    ColumnSample col = getOrComputeColumn(level, chunkSource, generator, randomState, cache, sampleX, sampleZ);
+                    ColumnSample col = getOrComputeColumn(level, chunkSource, generator, randomState, cache, candX + dx, candZ + dz);
                     if (col.isSolidDry() && col.surfaceY() >= 63) {
                         solidDryColumns++;
                     }
@@ -217,7 +210,6 @@ public class SpawnIslandHandler {
         boolean solidDry = false;
         ChunkAccess chunk = chunkSource.getChunkNow(x >> 4, z >> 4);
         if (chunk != null) {
-            // ChunkAccess#getHeight returns the highest matching block Y; add 1 to match Level#getHeight / getBaseHeight.
             surfaceY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
             if (surfaceY >= 63) {
                 BlockState state = chunk.getBlockState(new BlockPos(x & 15, surfaceY - 1, z & 15));
@@ -225,20 +217,14 @@ public class SpawnIslandHandler {
                 solidDry = state.getFluidState().isEmpty() && !state.isAir() && above.getFluidState().isEmpty();
             }
         } else {
+            // OCEAN_FLOOR_WG requires blocksMotion(), and NoiseBasedChunkGenerator only fills water below seaLevel (63).
+            // So surfaceY >= 63 already guarantees solid terrain with dry air above, avoiding a redundant getBaseColumn().
             surfaceY = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
-            if (surfaceY >= 63) {
-                var col = generator.getBaseColumn(x, z, level, randomState);
-                BlockState state = col.getBlock(surfaceY - 1);
-                BlockState above = col.getBlock(surfaceY);
-                solidDry = state.getFluidState().isEmpty() && !state.isAir() && above.getFluidState().isEmpty();
-            }
+            solidDry = surfaceY >= generator.getSeaLevel();
         }
         return new ColumnSample(surfaceY, solidDry);
     }
 
-    /**
-     * Whether the biome at the candidate can support a starter base (trees and/or grass with sheep).
-     */
     static boolean isHabitableBiome(ChunkGenerator generator, RandomState randomState, int x, int y, int z) {
         Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(
                 QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), randomState.sampler());
@@ -266,8 +252,6 @@ public class SpawnIslandHandler {
             LOGGER.info("[SereneOceanWorldgen] Successfully established safe World Spawn at {} on island (dry land: {}%)",
                     spawnPos, Math.round(landRatio * 100));
 
-            // The spawn chunk does not exist yet at this point (this runs during world creation, before
-            // spawn chunks are prepared). Queue the flock and retry each tick until the chunk is loaded.
             PENDING_FLOCKS.add(new PendingFlock(serverLevel, spawnPos));
         } catch (Exception e) {
             LOGGER.error("[SereneOceanWorldgen] Error setting world spawn position", e);
@@ -292,7 +276,7 @@ public class SpawnIslandHandler {
                 boolean areaLoaded = true;
                 for (int cx = minCx; cx <= maxCx && areaLoaded; cx++) {
                     for (int cz = minCz; cz <= maxCz; cz++) {
-                        if (!pending.level.hasChunk(cx, cz)) {
+                        if (!pending.level.getChunkSource().hasChunk(cx, cz)) {
                             areaLoaded = false;
                             break;
                         }
@@ -322,6 +306,8 @@ public class SpawnIslandHandler {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         PENDING_FLOCKS.clear();
+        SereneWorldgenRuntime.clearActiveWorldFrequency();
+        StructureDryLandGuard.clearCache();
     }
 
     @SubscribeEvent
@@ -354,8 +340,16 @@ public class SpawnIslandHandler {
             ChunkPos chunkPos = chunk.getPos();
             int cx = chunkPos.getMinBlockX() + 8;
             int cz = chunkPos.getMinBlockZ() + 8;
+
+            // Reject open-ocean chunks (~90%+ of world) before touching SavedData.
             int surfaceY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 8, 8) + 1;
             if (surfaceY < 63) {
+                return;
+            }
+
+            // Fast reject before reading block states or scheduling a server-thread task.
+            FlockGridSavedData initialGrid = FlockGridSavedData.get(serverLevel);
+            if (initialGrid.isReserved(cx, cz)) {
                 return;
             }
 
@@ -363,7 +357,6 @@ public class SpawnIslandHandler {
             BlockState ground = chunk.getBlockState(new BlockPos(8, surfaceY - 1, 8));
             BlockState above = chunk.getBlockState(new BlockPos(8, surfaceY, 8));
 
-            // Whenever grass/dirt blocks (Y >= 63) are present on the island chunk
             if (above.getFluidState().isEmpty()
                     && (ground.is(BlockTags.ANIMALS_SPAWNABLE_ON) || ground.is(Blocks.GRASS_BLOCK) || ground.is(BlockTags.DIRT))) {
                 if (serverLevel.getServer() != null) {
@@ -373,8 +366,7 @@ public class SpawnIslandHandler {
                                 return;
                             }
                             var savedData = FlockGridSavedData.get(serverLevel);
-                            if (serverLevel.hasChunk(chunkPos.x, chunkPos.z) && !savedData.isReserved(cx, cz)) {
-                                // Secondary check for sheep from earlier sessions; the grid is the real limiter
+                            if (serverLevel.getChunkSource().hasChunk(chunkPos.x, chunkPos.z) && !savedData.isReserved(cx, cz)) {
                                 AABB checkArea = new AABB(surfacePos).inflate(48.0);
                                 List<Sheep> existing = serverLevel.getEntitiesOfClass(Sheep.class, checkArea);
                                 if (existing.size() >= 3 || spawnSheepFlock(serverLevel, surfacePos, 2, 3)) {
@@ -408,8 +400,7 @@ public class SpawnIslandHandler {
                 int targetX = centerPos.getX() + ox;
                 int targetZ = centerPos.getZ() + oz;
 
-                // Non-blocking chunk check before querying height or block state
-                if (!serverLevel.hasChunk(targetX >> 4, targetZ >> 4)) {
+                if (!serverLevel.getChunkSource().hasChunk(targetX >> 4, targetZ >> 4)) {
                     continue;
                 }
 

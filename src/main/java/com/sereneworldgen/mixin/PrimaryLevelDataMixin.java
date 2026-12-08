@@ -2,8 +2,12 @@ package com.sereneworldgen.mixin;
 
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.Lifecycle;
+import com.sereneworldgen.config.SereneWorldgenConfig;
 import com.sereneworldgen.util.SereneLevelDataAccess;
 import com.sereneworldgen.util.SerenePresetTracker;
+import com.sereneworldgen.util.SereneWorldgenRuntime;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -18,7 +22,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class PrimaryLevelDataMixin implements SereneLevelDataAccess {
 
     @Unique
+    private static final String ISLAND_FREQ_NBT_KEY = "sereneworldgen_island_frequency";
+
+    @Unique
     private boolean sereneworldgen$isSereneWorld;
+
+    @Unique
+    private double sereneworldgen$islandFrequency = SereneWorldgenRuntime.DEFAULT_FREQUENCY;
 
     @Override
     public boolean sereneworldgen$isSereneWorld() {
@@ -30,11 +40,22 @@ public class PrimaryLevelDataMixin implements SereneLevelDataAccess {
         this.sereneworldgen$isSereneWorld = value;
     }
 
+    @Override
+    public double sereneworldgen$getIslandFrequency() {
+        return this.sereneworldgen$islandFrequency;
+    }
+
+    @Override
+    public void sereneworldgen$setIslandFrequency(double value) {
+        this.sereneworldgen$islandFrequency = SereneWorldgenRuntime.clampFrequency(value);
+    }
+
     @Inject(
             method = "<init>(Lnet/minecraft/world/level/LevelSettings;Lnet/minecraft/world/level/levelgen/WorldOptions;Lnet/minecraft/world/level/storage/PrimaryLevelData$SpecialWorldProperty;Lcom/mojang/serialization/Lifecycle;)V",
             at = @At("RETURN")
     )
     private void sereneworldgen$onNew(LevelSettings settings, WorldOptions options, PrimaryLevelData.SpecialWorldProperty prop, Lifecycle lifecycle, CallbackInfo ci) {
+        this.sereneworldgen$islandFrequency = SereneWorldgenConfig.getIslandFrequency();
         if (SerenePresetTracker.isCreatingSerene()) {
             this.sereneworldgen$isSereneWorld = true;
         }
@@ -46,11 +67,20 @@ public class PrimaryLevelDataMixin implements SereneLevelDataAccess {
     )
     private static void sereneworldgen$onParse(Dynamic<?> dynamic, LevelSettings settings, PrimaryLevelData.SpecialWorldProperty prop, WorldOptions options, Lifecycle lifecycle, CallbackInfoReturnable<PrimaryLevelData> cir) {
         PrimaryLevelData data = cir.getReturnValue();
-        if (data instanceof SereneLevelDataAccess access
-                && SerenePresetTracker.isSereneDynamic(dynamic)
-                && SerenePresetTracker.hasNoExternalExperimentals(settings.getDataConfiguration())) {
-            access.sereneworldgen$setSereneWorld(true);
+        double savedFreq = SereneWorldgenRuntime.clampFrequency(
+                dynamic.get(ISLAND_FREQ_NBT_KEY).asDouble(SereneWorldgenRuntime.DEFAULT_FREQUENCY));
+        if (data instanceof SereneLevelDataAccess access) {
+            access.sereneworldgen$setIslandFrequency(savedFreq);
+            if (SerenePresetTracker.isSereneDynamic(dynamic)
+                    && SerenePresetTracker.hasNoExternalExperimentals(settings.getDataConfiguration())) {
+                access.sereneworldgen$setSereneWorld(true);
+            }
         }
+    }
+
+    @Inject(method = "setTagData", at = @At("RETURN"))
+    private void sereneworldgen$saveIslandFrequency(RegistryAccess registry, CompoundTag nbt, CompoundTag playerNBT, CallbackInfo ci) {
+        nbt.putDouble(ISLAND_FREQ_NBT_KEY, this.sereneworldgen$islandFrequency);
     }
 
     @Inject(method = "worldGenSettingsLifecycle", at = @At("HEAD"), cancellable = true)

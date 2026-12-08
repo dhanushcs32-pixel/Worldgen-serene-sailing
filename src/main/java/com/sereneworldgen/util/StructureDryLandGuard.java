@@ -18,18 +18,28 @@ import net.minecraft.world.level.levelgen.structure.structures.ShipwreckStructur
 import net.minecraft.world.level.levelgen.structure.structures.SwampHutStructure;
 import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionStructure;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Rejects land-only surface structures (vanilla and modded) whose footprint falls over open ocean
  * in Endless Ocean worlds, while leaving aquatic, underground, and sky structures untouched.
  */
 public final class StructureDryLandGuard {
 
+    /** Cardinals first for faster fail-fast rejection along coastlines. */
     private static final int[][] DIRECTIONS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1},
             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
+    private static final Map<Structure, Boolean> AQUATIC_CACHE = new ConcurrentHashMap<>();
+
     private StructureDryLandGuard() {}
+
+    public static void clearCache() {
+        AQUATIC_CACHE.clear();
+    }
 
     public static boolean isValidPlacement(Structure structure, Structure.GenerationContext context, Structure.GenerationStub stub) {
         if (!(context.chunkGenerator() instanceof NoiseBasedChunkGenerator noiseGen)
@@ -37,12 +47,10 @@ public final class StructureDryLandGuard {
             return true;
         }
 
-        // Never touch underground/buried structures (strongholds, mineshafts, trial chambers, ancient cities, trail ruins).
         if (structure.step() != GenerationStep.Decoration.SURFACE_STRUCTURES) {
             return true;
         }
 
-        // Always allow vanilla aquatic / coastal structures.
         if (structure instanceof ShipwreckStructure
                 || structure instanceof OceanMonumentStructure
                 || structure instanceof OceanRuinStructure
@@ -50,14 +58,12 @@ public final class StructureDryLandGuard {
             return true;
         }
 
-        // Always allow modded or vanilla structures restricted solely to ocean/beach/river biomes (e.g. ocean ruined portals, pirate ships).
         if (isExclusivelyAquaticStructure(structure)) {
             return true;
         }
 
         int seaLevel = context.chunkGenerator().getSeaLevel();
         BlockPos pos = stub.position();
-        // Skip intentionally submerged seafloor structures and floating sky structures.
         if (pos.getY() < seaLevel - 2 || pos.getY() > seaLevel + 80) {
             return true;
         }
@@ -66,12 +72,10 @@ public final class StructureDryLandGuard {
         int cz = pos.getZ();
         int centerFloor = oceanFloorY(context, cx, cz);
 
-        // Swamp huts belong on shallow swamp water or land, never over deep ocean.
         if (structure instanceof SwampHutStructure) {
             return centerFloor >= seaLevel - 4;
         }
 
-        // Fast 1-sample reject: the structure's own start center must sit on dry ground.
         if (centerFloor < seaLevel) {
             return false;
         }
@@ -80,31 +84,33 @@ public final class StructureDryLandGuard {
             return hasDryFootprint(context, cx, cz, seaLevel, 32, 16, 0.75, 1);
         }
         if (structure instanceof JigsawStructure) {
-            // Covers all 5 vanilla villages, pillager outposts, and modded Jigsaw towns/towers/camps.
             return hasDryFootprint(context, cx, cz, seaLevel, 28, 14, 0.75, 1);
         }
 
-        // Single-piece and other land surface structures (desert pyramids, jungle temples, igloos, land ruined portals, modded huts).
         return hasDryFootprint(context, cx, cz, seaLevel, 12, 0, 0.80, 0);
     }
 
     private static boolean isExclusivelyAquaticStructure(Structure structure) {
-        boolean hasAny = false;
-        boolean hasOcean = false;
-        for (Holder<Biome> biome : structure.biomes()) {
-            hasAny = true;
-            if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)) {
-                hasOcean = true;
-            } else if (!biome.is(BiomeTags.IS_BEACH) && !biome.is(BiomeTags.IS_RIVER) && !biome.is(Biomes.STONY_SHORE)) {
-                return false;
+        return AQUATIC_CACHE.computeIfAbsent(structure, s -> {
+            boolean hasAny = false;
+            boolean hasOcean = false;
+            for (Holder<Biome> biome : s.biomes()) {
+                hasAny = true;
+                if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)) {
+                    hasOcean = true;
+                } else if (!biome.is(BiomeTags.IS_BEACH) && !biome.is(BiomeTags.IS_RIVER) && !biome.is(Biomes.STONY_SHORE)) {
+                    return false;
+                }
             }
-        }
-        return hasAny && hasOcean;
+            return hasAny && hasOcean;
+        });
     }
 
     private static boolean hasDryFootprint(Structure.GenerationContext context, int cx, int cz, int seaLevel,
                                            int outerRadius, int innerRadius, double minDryRatio, int maxOuterDeepWater) {
-        int total = 1;
+        int maxTotal = 1 + (innerRadius > 0 ? DIRECTIONS.length : 0) + DIRECTIONS.length;
+        int minDryNeeded = (int) Math.ceil(maxTotal * minDryRatio - 1.0e-9);
+        int checked = 1;
         int dry = 1; // Center was already verified >= seaLevel
 
         if (innerRadius > 0) {
@@ -113,11 +119,13 @@ public final class StructureDryLandGuard {
                 int r = (dir[0] != 0 && dir[1] != 0) ? diagInner : innerRadius;
                 int floorY = oceanFloorY(context, cx + dir[0] * r, cz + dir[1] * r);
                 if (floorY < seaLevel - 3) {
-                    return false; // No deep ocean directly under the core footprint
+                    return false;
                 }
-                total++;
+                checked++;
                 if (floorY >= seaLevel) {
                     dry++;
+                } else if (dry + (maxTotal - checked) < minDryNeeded) {
+                    return false;
                 }
             }
         }
@@ -130,13 +138,15 @@ public final class StructureDryLandGuard {
             if (floorY < seaLevel - 3 && ++outerDeepWater > maxOuterDeepWater) {
                 return false;
             }
-            total++;
+            checked++;
             if (floorY >= seaLevel) {
                 dry++;
+            } else if (dry + (maxTotal - checked) < minDryNeeded) {
+                return false;
             }
         }
 
-        return ((double) dry / total) >= minDryRatio;
+        return dry >= minDryNeeded;
     }
 
     private static int oceanFloorY(Structure.GenerationContext context, int x, int z) {
@@ -144,4 +154,3 @@ public final class StructureDryLandGuard {
                 x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
     }
 }
-
