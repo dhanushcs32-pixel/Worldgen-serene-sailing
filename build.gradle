@@ -19,10 +19,22 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', property('mod_id')
+            systemProperty 'mixin.checks', 'true'
+            systemProperty 'mixin.debug.verify', 'true'
         }
         server {
             server()
             systemProperty 'neoforge.enabledGameTestNamespaces', property('mod_id')
+            systemProperty 'mixin.checks', 'true'
+            systemProperty 'mixin.debug.verify', 'true'
+            programArgument '--nogui'
+        }
+        selfTest {
+            server()
+            gameDirectory = project.file('run-selftest')
+            systemProperty 'sereneworldgen.selftest', 'true'
+            systemProperty 'mixin.checks', 'true'
+            systemProperty 'mixin.debug.verify', 'true'
             programArgument '--nogui'
         }
         data {
@@ -57,14 +69,22 @@ sourceSets {
     }
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-Xlint:deprecation')
+}
+
 test {
     useJUnitPlatform()
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
 }
 
 tasks.named('jar', Jar).configure {
     exclude '.cache/**'
 }
-
 
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [

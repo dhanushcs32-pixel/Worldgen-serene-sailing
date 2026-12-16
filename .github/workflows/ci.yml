@@ -1,0 +1,81 @@
+name: OceanWorldGen CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Run Unit, Schema & Codec Tests
+        run: ./gradlew test --stacktrace
+
+      - name: Prepare Headless Self-Test Server
+        run: |
+          rm -rf run-selftest/world run-selftest/config run-selftest/logs
+          mkdir -p run-selftest
+          printf 'eula=true\n' > run-selftest/eula.txt
+          cat <<'EOF' > run-selftest/server.properties
+          eula=true
+          level-name=world
+          level-seed=12345
+          level-type=sereneworldgen\:endless_ocean
+          online-mode=false
+          enable-status=false
+          spawn-protection=0
+          max-players=1
+          view-distance=4
+          simulation-distance=4
+          server-port=25599
+          motd=OceanWorldGen Self-Test
+          EOF
+
+      - name: Run Headless Dedicated Server Self-Test
+        run: |
+          ./gradlew runSelfTest --stacktrace
+          grep -q "ALL 6 CHECKS PASSED" run-selftest/logs/latest.log
+
+      - name: Build Release JAR
+        run: ./gradlew build --stacktrace
+
+      - name: Upload Failure Logs & Test Reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            build/reports/tests/test/
+            run-selftest/logs/
+
+      - name: Upload Built Mod JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          retention-days: 7
+          path: build/libs/*.jar

@@ -39,3 +39,4 @@ desktop.ini
 *.hprof
 hs_err_pid*
 replay_pid*
+run-selftest/

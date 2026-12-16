@@ -6,6 +6,7 @@ import com.sereneworldgen.config.SereneWorldgenConfig;
 import com.sereneworldgen.datagen.DataGenerators;
 import com.sereneworldgen.command.SereneIslandsCommand;
 import com.sereneworldgen.handler.SpawnIslandHandler;
+import com.sereneworldgen.selftest.SereneWorldgenSelfTest;
 import com.sereneworldgen.worldgen.IslandFrequencyMask;
 import com.sereneworldgen.worldgen.IslandFrequencyOffset;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
@@ -46,5 +47,8 @@ public class SereneOceanWorldgen {
 
         NeoForge.EVENT_BUS.register(SpawnIslandHandler.class);
         NeoForge.EVENT_BUS.register(SereneIslandsCommand.class);
+        if (SereneWorldgenSelfTest.isEnabled()) {
+            NeoForge.EVENT_BUS.register(SereneWorldgenSelfTest.class);
+        }
     }
 }

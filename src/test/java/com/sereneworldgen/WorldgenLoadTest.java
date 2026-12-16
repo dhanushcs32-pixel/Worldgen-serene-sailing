@@ -23,9 +23,7 @@ public class WorldgenLoadTest {
 
     @BeforeAll
     static void setupMinecraft() {
-        LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestMinecraftBootstrap.ensureBootstrapped();
     }
 
     record DummyContext(int blockX, int blockY, int blockZ) implements DensityFunction.FunctionContext {
