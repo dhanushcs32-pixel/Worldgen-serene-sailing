@@ -17,6 +17,12 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * to near the build limit) and produced ~900 block wide landmasses; a blend gives a predictable, small island.
  * <p>
  * The registered type id stays {@code sereneworldgen:spawn_island_bias} for compatibility.
+ * <p>
+ * NOTE (worldgen compatibility - DO NOT CHANGE in 1.3.x): {@code island_offset.json} computes
+ * {@code -0.40 - 0.08 * overworld/erosion}. On ultra-rare extreme-tail seeds where vanilla erosion
+ * exceeds +1.35 at 0% frequency, {@code island_offset} can dip slightly below the -0.508 land
+ * threshold (mitigated by SpawnIslandHandler's ring search fallback). Do not clamp or raise
+ * {@code island_offset.json} in minor releases, as it shifts starter-island elevation on existing seeds.
  */
 public record SpawnIslandBias(double radius, double coreRadius) implements DensityFunction.SimpleFunction {
 
