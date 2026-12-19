@@ -289,6 +289,8 @@ public class SpawnIslandHandler {
                     }
                     if (spawnSheepFlock(pending.level, pending.pos, 2, 3, true)) {
                         savedData.tryReserve(pending.pos.getX(), pending.pos.getZ());
+                    } else {
+                        LOGGER.warn("[SereneOceanWorldgen] Starter sheep flock could not find valid footing near {}", pending.pos);
                     }
                     iterator.remove();
                 } else if (pending.ticksLeft <= 0) {
@@ -341,6 +343,11 @@ public class SpawnIslandHandler {
             int cz = chunkPos.getMinBlockZ() + 8;
 
             // Reject open-ocean chunks (~90%+ of world) before touching SavedData.
+            // OCEAN_FLOOR ignores fluids, whereas MOTION_BLOCKING_NO_LEAVES returns water surface (62 + 1 = 63).
+            if (chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) + 1 < 63) {
+                return;
+            }
+
             int surfaceY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 8, 8) + 1;
             if (surfaceY < 63) {
                 return;
@@ -383,11 +390,19 @@ public class SpawnIslandHandler {
         }
     }
 
-    public static boolean isValidSheepGround(BlockState ground, boolean allowSnow) {
+    public static boolean isValidSheepGround(BlockState ground, boolean allowStarterSurface) {
         if (ground.is(BlockTags.ANIMALS_SPAWNABLE_ON) || ground.is(Blocks.GRASS_BLOCK) || ground.is(BlockTags.DIRT)) {
             return true;
         }
-        return allowSnow && (ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.SNOW));
+        return allowStarterSurface && (ground.is(Blocks.SNOW_BLOCK)
+                || ground.is(Blocks.SNOW)
+                || ground.is(Blocks.SAND)
+                || ground.is(Blocks.RED_SAND)
+                || ground.is(BlockTags.SAND)
+                || ground.is(Blocks.TERRACOTTA)
+                || ground.is(BlockTags.TERRACOTTA)
+                || ground.is(Blocks.GRAVEL)
+                || ground.is(Blocks.STONE));
     }
 
     public static boolean spawnSheepFlock(ServerLevel serverLevel, BlockPos centerPos, int minCount, int maxCount) {

@@ -131,13 +131,19 @@ public class WorldgenLoadTest {
     }
 
     @Test
-    @DisplayName("Starter sheep footing allows snow_block only when allowSnow=true and always rejects powder_snow")
+    @DisplayName("Starter sheep footing allows snow/sand/terracotta/gravel/stone only for starter flocks and rejects powder_snow/water")
     void testSnowyStarterSheepGround() {
         assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.GRASS_BLOCK.defaultBlockState(), false));
         assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.SNOW_BLOCK.defaultBlockState(), false));
+        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.SAND.defaultBlockState(), false));
+        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.TERRACOTTA.defaultBlockState(), false));
         assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.SNOW_BLOCK.defaultBlockState(), true));
         assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.SNOW.defaultBlockState(), true));
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.SAND.defaultBlockState(), true));
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.TERRACOTTA.defaultBlockState(), true));
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.GRAVEL.defaultBlockState(), true));
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.STONE.defaultBlockState(), true));
         assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.POWDER_SNOW.defaultBlockState(), true));
-        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.STONE.defaultBlockState(), true));
+        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.WATER.defaultBlockState(), true));
     }
 }

@@ -167,13 +167,17 @@ public final class SereneIslandsCommand {
 
         rawLandmasses.sort(Comparator.comparingDouble(Landmass::distance));
 
+        int inspected = 0;
+        int skippedShoals = 0;
         List<VerifiedLandmass> verified = new ArrayList<>();
         for (Landmass m : rawLandmasses) {
             if (verified.size() >= MAX_DISPLAYED) {
                 break;
             }
+            inspected++;
             int surfaceY = generator.getBaseHeight(m.x, m.z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
             if (surfaceY < seaLevel && m.cells == 1) {
+                skippedShoals++;
                 continue; // skip 1-sample submerged shoal
             }
             int tpY = Math.max(surfaceY, seaLevel) + 1;
@@ -192,7 +196,7 @@ public final class SereneIslandsCommand {
         Component header = Component.literal(String.format(
                         Locale.ROOT,
                         "[OceanWorldGen] Freq: %d%% (%.2f) | Radius: %d (step %d) | Land: %.2f%% | Found: %d (%d ms)",
-                        Math.round(freq * 100.0), freq, radius, step, landPct, rawLandmasses.size(), elapsedMs))
+                        Math.round(freq * 100.0), freq, radius, step, landPct, rawLandmasses.size() - skippedShoals, elapsedMs))
                 .withStyle(ChatFormatting.GOLD);
         source.sendSuccess(() -> header, false);
 
@@ -230,8 +234,9 @@ public final class SereneIslandsCommand {
             index++;
         }
 
-        if (rawLandmasses.size() > verified.size()) {
-            int hidden = rawLandmasses.size() - verified.size();
+        int remaining = rawLandmasses.size() - inspected;
+        if (remaining > 0) {
+            int hidden = remaining;
             source.sendSuccess(() -> Component.literal("...and " + hidden + " more further out.")
                     .withStyle(ChatFormatting.GRAY), false);
         }
