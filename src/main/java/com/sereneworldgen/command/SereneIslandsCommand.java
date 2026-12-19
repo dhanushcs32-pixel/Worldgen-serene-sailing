@@ -74,6 +74,8 @@ public final class SereneIslandsCommand {
         }
 
         long startNs = System.nanoTime();
+        // TODO (next release): Cap max grid dimensions (e.g. step >= Math.max(16, radius / 400) or gridDim <= 801)
+        // so /sereneislands 12000 16 (2.25M samples) cannot stall the server thread for ~18-20s.
         int step = requestedStep > 0
                 ? requestedStep
                 : Math.max(32, ((radius / 60) / 4) * 4);

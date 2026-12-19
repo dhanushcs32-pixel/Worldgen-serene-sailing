@@ -55,6 +55,8 @@ public class PrimaryLevelDataMixin implements SereneLevelDataAccess {
             at = @At("RETURN")
     )
     private void sereneworldgen$onNew(LevelSettings settings, WorldOptions options, PrimaryLevelData.SpecialWorldProperty prop, Lifecycle lifecycle, CallbackInfo ci) {
+        // TODO (next release): Preserve source world's locked frequency during Singleplayer 'Re-Create World'
+        // instead of reading the current global config default if the slider was changed since original creation.
         this.sereneworldgen$islandFrequency = SereneWorldgenConfig.getIslandFrequency();
         if (SerenePresetTracker.isCreatingSerene()) {
             this.sereneworldgen$isSereneWorld = true;

@@ -96,6 +96,12 @@ public final class IslandFrequencyMath {
     /**
      * Exact bijective permutation of {0..15} for macro-block (mx, mz) and seed.
      * Built exclusively from invertible 4-bit operations (XOR, odd multiply mod 16, 2-bit swap).
+     * <p>
+     * NOTE (worldgen compatibility - DO NOT CHANGE in 1.3.x): Because 4-bit odd-multiply + 2-bit swap
+     * preserves parity differences, adjacent cells have a slight horizontal/diagonal pairing bias (~+28%
+     * at 10-15% frequency), mostly masked in-game by the 220-block domain warp. Altering this moves
+     * islands on existing seeds and causes chunk-border cliffs; only replace (e.g. Fisher-Yates / 1-bit
+     * rotation) in a major worldgen-breaking release.
      */
     public static int perm16(int localIdx, int mx, int mz, long seed) {
         long h = hashCoords(mx, mz, seed);
