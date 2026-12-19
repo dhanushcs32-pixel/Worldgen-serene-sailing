@@ -4,6 +4,7 @@ import com.sereneworldgen.handler.SpawnIslandHandler;
 import com.sereneworldgen.handler.SpawnSearchPattern;
 import com.sereneworldgen.worldgen.IslandFrequencyOffset;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -127,5 +128,16 @@ public class WorldgenLoadTest {
         // At m=0.80 plains are untouched while mountains gently roll down
         var plainsAt080 = new IslandFrequencyOffset(DensityFunctions.constant(-0.46), DensityFunctions.constant(0.80), -1.05, 0.30);
         assertEquals(-0.46, plainsAt080.compute(ctx), 1e-9);
+    }
+
+    @Test
+    @DisplayName("Starter sheep footing allows snow_block only when allowSnow=true and always rejects powder_snow")
+    void testSnowyStarterSheepGround() {
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.GRASS_BLOCK.defaultBlockState(), false));
+        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.SNOW_BLOCK.defaultBlockState(), false));
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.SNOW_BLOCK.defaultBlockState(), true));
+        assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.SNOW.defaultBlockState(), true));
+        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.POWDER_SNOW.defaultBlockState(), true));
+        assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.STONE.defaultBlockState(), true));
     }
 }

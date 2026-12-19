@@ -234,8 +234,7 @@ public class SpawnIslandHandler {
                 || biome.is(BiomeTags.IS_SAVANNA)
                 || biome.is(Biomes.PLAINS)
                 || biome.is(Biomes.CHERRY_GROVE)
-                || biome.is(Biomes.MEADOW)
-                || biome.is(Biomes.GROVE);
+                || biome.is(Biomes.MEADOW);
     }
 
     private static void setWorldSpawn(ServerLevel serverLevel, LevelEvent.CreateSpawnPosition event, BlockPos spawnPos, double landRatio) {
@@ -288,7 +287,7 @@ public class SpawnIslandHandler {
                         iterator.remove();
                         continue;
                     }
-                    if (spawnSheepFlock(pending.level, pending.pos, 2, 3)) {
+                    if (spawnSheepFlock(pending.level, pending.pos, 2, 3, true)) {
                         savedData.tryReserve(pending.pos.getX(), pending.pos.getZ());
                     }
                     iterator.remove();
@@ -384,7 +383,18 @@ public class SpawnIslandHandler {
         }
     }
 
+    public static boolean isValidSheepGround(BlockState ground, boolean allowSnow) {
+        if (ground.is(BlockTags.ANIMALS_SPAWNABLE_ON) || ground.is(Blocks.GRASS_BLOCK) || ground.is(BlockTags.DIRT)) {
+            return true;
+        }
+        return allowSnow && (ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.SNOW));
+    }
+
     public static boolean spawnSheepFlock(ServerLevel serverLevel, BlockPos centerPos, int minCount, int maxCount) {
+        return spawnSheepFlock(serverLevel, centerPos, minCount, maxCount, false);
+    }
+
+    public static boolean spawnSheepFlock(ServerLevel serverLevel, BlockPos centerPos, int minCount, int maxCount, boolean allowSnow) {
         try {
             if (serverLevel == null || centerPos == null) {
                 return false;
@@ -412,9 +422,11 @@ public class SpawnIslandHandler {
 
                 if (targetY >= 63
                         && feetState.getFluidState().isEmpty()
+                        && !feetState.is(Blocks.POWDER_SNOW)
+                        && !headState.is(Blocks.POWDER_SNOW)
                         && feetState.getCollisionShape(serverLevel, sheepPos).isEmpty()
                         && headState.getCollisionShape(serverLevel, sheepPos.above()).isEmpty()
-                        && (ground.is(BlockTags.ANIMALS_SPAWNABLE_ON) || ground.is(Blocks.GRASS_BLOCK) || ground.is(BlockTags.DIRT))) {
+                        && isValidSheepGround(ground, allowSnow)) {
                     Sheep sheep = EntityType.SHEEP.create(serverLevel);
                     if (sheep != null) {
                         sheep.moveTo(targetX + 0.5, targetY, targetZ + 0.5, random.nextFloat() * 360.0f, 0.0f);
