@@ -82,7 +82,7 @@ public class DataGenerators {
         };
     }
 
-    public static void gatherData(GatherDataEvent event) {
+    public static void gatherData(GatherDataEvent.Server event) {
         DataGenerator generator = event.getGenerator();
         PackOutput packOutput = generator.getPackOutput();
         CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
@@ -135,7 +135,7 @@ public class DataGenerators {
                     ));
                 });
 
-        generator.addProvider(event.includeServer(),
+        generator.addProvider(true,
                 new DatapackBuiltinEntriesProvider(packOutput, lookupProvider, builder, Set.of(SereneOceanWorldgen.MOD_ID)));
     }
 }

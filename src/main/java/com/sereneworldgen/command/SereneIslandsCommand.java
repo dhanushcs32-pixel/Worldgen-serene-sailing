@@ -212,9 +212,9 @@ public final class SereneIslandsCommand {
             MutableComponent coordsLink = Component.literal(coordsText).withStyle(Style.EMPTY
                     .withColor(ChatFormatting.AQUA)
                     .withUnderlined(true)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
+                    .withClickEvent(new ClickEvent.RunCommand(
                             "/tp @s " + m.x + " " + v.tpY + " " + m.z))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    .withHoverEvent(new HoverEvent.ShowText(
                             Component.literal("Click to teleport to " + coordsText))));
 
             MutableComponent line = Component.literal("#" + index + " ")

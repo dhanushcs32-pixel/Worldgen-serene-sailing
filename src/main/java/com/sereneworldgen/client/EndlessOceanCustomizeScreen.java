@@ -65,11 +65,11 @@ public class EndlessOceanCustomizeScreen extends Screen {
         int centerX = this.width / 2;
         int centerY = this.height / 2;
 
-        guiGraphics.drawCenteredString(this.font, this.title, centerX, 24, 0xFFFFFF);
+        guiGraphics.drawCenteredString(this.font, this.title, centerX, 24, 0xFFFFFFFF);
         guiGraphics.drawCenteredString(
                 this.font,
                 Component.translatable("screen.sereneworldgen.customize.subtitle"),
-                centerX, centerY - 40, 0xA0A0A0);
+                centerX, centerY - 40, 0xFFA0A0A0);
     }
 
     @Override

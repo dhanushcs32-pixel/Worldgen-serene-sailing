@@ -95,7 +95,7 @@ public final class SereneWorldgenSelfTest {
         check(SpawnIslandHandler.isEndlessOcean(overworld),
                 "Overworld is not using sereneworldgen:endless_ocean (check server.properties level-type)");
 
-        Registry<DensityFunction> dfReg = overworld.registryAccess().registryOrThrow(Registries.DENSITY_FUNCTION);
+        Registry<DensityFunction> dfReg = overworld.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION);
         for (String id : List.of(
                 "continents", "depth", "island_frequency_mask", "island_frequency_offset",
                 "island_offset", "island_target", "island_weight", "island_weight_inverse",
@@ -105,7 +105,7 @@ public final class SereneWorldgenSelfTest {
             check(dfReg.containsKey(loc), "Missing registered density function: " + loc);
         }
 
-        var presetReg = overworld.registryAccess().registryOrThrow(Registries.WORLD_PRESET);
+        var presetReg = overworld.registryAccess().lookupOrThrow(Registries.WORLD_PRESET);
         check(presetReg.containsKey(DataGenerators.ENDLESS_OCEAN_PRESET),
                 "Missing world preset: " + DataGenerators.ENDLESS_OCEAN_PRESET.location());
     }
@@ -127,7 +127,7 @@ public final class SereneWorldgenSelfTest {
         CompoundTag savedTag = worldData.createTag(server.registryAccess(), null);
         check(savedTag.contains("sereneworldgen_island_frequency"),
                 "PrimaryLevelDataMixin failed to write sereneworldgen_island_frequency to level.dat NBT");
-        double nbtFreq = savedTag.getDouble("sereneworldgen_island_frequency");
+        double nbtFreq = savedTag.getDoubleOr("sereneworldgen_island_frequency", Double.NaN);
         check(Math.abs(nbtFreq - expectedFreq) <= 1.0e-9,
                 "Saved NBT frequency mismatch: nbt=" + nbtFreq + ", expected=" + expectedFreq);
     }

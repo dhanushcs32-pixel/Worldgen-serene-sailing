@@ -1,17 +1,28 @@
 package com.sereneworldgen.handler;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import java.util.Arrays;
+import java.util.stream.LongStream;
 
 public class FlockGridSavedData extends SavedData {
     public static final String DATA_NAME = "sereneworldgen_flock_grid";
 
-    public static final Factory<FlockGridSavedData> FACTORY = new Factory<>(
+    public static final Codec<FlockGridSavedData> CODEC = RecordCodecBuilder.create(instance ->
+            instance.group(
+                    Codec.LONG_STREAM.optionalFieldOf("Cells", LongStream.empty())
+                            .forGetter(data -> Arrays.stream(data.grid.toLongArray()))
+            ).apply(instance, FlockGridSavedData::fromLongStream)
+    );
+
+    public static final SavedDataType<FlockGridSavedData> TYPE = new SavedDataType<>(
+            DATA_NAME,
             FlockGridSavedData::new,
-            FlockGridSavedData::load,
-            null
+            CODEC
     );
 
     private final FlockGrid grid = new FlockGrid();
@@ -19,25 +30,14 @@ public class FlockGridSavedData extends SavedData {
     public FlockGridSavedData() {
     }
 
-    public static FlockGridSavedData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
-    }
-
-    public static FlockGridSavedData load(CompoundTag tag, HolderLookup.Provider provider) {
+    private static FlockGridSavedData fromLongStream(LongStream cells) {
         FlockGridSavedData data = new FlockGridSavedData();
-        if (tag.contains("Cells", 12)) {
-            long[] cells = tag.getLongArray("Cells");
-            for (long cell : cells) {
-                data.grid.addRawKey(cell);
-            }
-        }
+        cells.forEach(data.grid::addRawKey);
         return data;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
-        tag.putLongArray("Cells", grid.toLongArray());
-        return tag;
+    public static FlockGridSavedData get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public boolean tryReserve(int blockX, int blockZ) {
