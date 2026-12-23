@@ -22,6 +22,10 @@ public class DatapackIntegrityTest {
     private static final Pattern MOD_REF = Pattern.compile("\"sereneworldgen:([a-z0-9_/]+)\"");
 
     private static Path densityDir() throws URISyntaxException {
+        String prop = System.getProperty("sereneworldgen.resourcesDir");
+        if (prop != null && !prop.isBlank()) {
+            return Path.of(prop, "data/sereneworldgen/worldgen/density_function");
+        }
         URL url = DatapackIntegrityTest.class.getResource(DENSITY_DIR);
         assertNotNull(url, "mod density_function directory must be on the classpath");
         return Path.of(url.toURI());

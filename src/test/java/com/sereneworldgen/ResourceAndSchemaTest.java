@@ -25,8 +25,12 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ResourceAndSchemaTest {
 
     private static Path resourcesRoot() throws URISyntaxException {
-        URL url = ResourceAndSchemaTest.class.getResource("/pack.mcmeta");
-        assertNotNull(url, "pack.mcmeta must be on the test classpath");
+        String prop = System.getProperty("sereneworldgen.resourcesDir");
+        if (prop != null && !prop.isBlank()) {
+            return Path.of(prop);
+        }
+        URL url = ResourceAndSchemaTest.class.getResource("/sereneworldgen.mixins.json");
+        assertNotNull(url, "sereneworldgen.mixins.json must be on the test classpath");
         return Path.of(url.toURI()).getParent();
     }
 

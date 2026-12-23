@@ -51,7 +51,7 @@ public final class SereneIslandsCommand {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         dispatcher.register(
                 Commands.literal("sereneislands")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> scanIslands(ctx.getSource(), DEFAULT_RADIUS, -1))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(MIN_RADIUS, MAX_RADIUS))
                                 .executes(ctx -> scanIslands(
@@ -186,7 +186,7 @@ public final class SereneIslandsCommand {
             Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(
                     QuartPos.fromBlock(m.x), QuartPos.fromBlock(tpY), QuartPos.fromBlock(m.z), randomState.sampler());
             String biomeName = biome.unwrapKey()
-                    .map(k -> k.location().getPath())
+                    .map(k -> k.identifier().getPath())
                     .orElse("unknown");
             verified.add(new VerifiedLandmass(m, tpY, biomeName));
         }

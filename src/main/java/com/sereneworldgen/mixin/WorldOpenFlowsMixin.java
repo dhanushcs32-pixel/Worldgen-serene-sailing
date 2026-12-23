@@ -69,7 +69,7 @@ public class WorldOpenFlowsMixin {
             WorldCreationUiState.WorldTypeEntry worldType = uiState.getWorldType();
             if (worldType != null && worldType.preset() != null) {
                 var presetKeyOpt = worldType.preset().unwrapKey();
-                if (presetKeyOpt.isPresent() && SerenePresetTracker.MOD_ID.equals(presetKeyOpt.get().location().getNamespace())) {
+                if (presetKeyOpt.isPresent() && SerenePresetTracker.MOD_ID.equals(presetKeyOpt.get().identifier().getNamespace())) {
                     return true;
                 }
             }
@@ -79,7 +79,7 @@ public class WorldOpenFlowsMixin {
                 ChunkGenerator generator = settings.selectedDimensions().overworld();
                 if (generator instanceof NoiseBasedChunkGenerator noiseGen) {
                     var settingsKeyOpt = noiseGen.generatorSettings().unwrapKey();
-                    if (settingsKeyOpt.isPresent() && SerenePresetTracker.MOD_ID.equals(settingsKeyOpt.get().location().getNamespace())) {
+                    if (settingsKeyOpt.isPresent() && SerenePresetTracker.MOD_ID.equals(settingsKeyOpt.get().identifier().getNamespace())) {
                         return true;
                     }
                 }

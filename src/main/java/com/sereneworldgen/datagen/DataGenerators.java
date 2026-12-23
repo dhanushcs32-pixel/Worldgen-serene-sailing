@@ -10,7 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -31,15 +31,15 @@ public class DataGenerators {
 
     /** Ocean depth offset spline reference. */
     public static final ResourceKey<DensityFunction> OCEAN_DEPTH_OFFSET =
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "ocean_depth_offset"));
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "ocean_depth_offset"));
 
     /** Custom continents remap spline that deepens the vanilla ocean gradient. */
     public static final ResourceKey<DensityFunction> CONTINENTS_OVERWRITE =
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "continents"));
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "continents"));
     public static final ResourceKey<DensityFunction> CUSTOM_CONTINENTS = CONTINENTS_OVERWRITE;
     /** Biome-side continentalness for the preset: remap spline + starter island (data/.../router_continents.json). */
     public static final ResourceKey<DensityFunction> ROUTER_CONTINENTS =
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "router_continents"));
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "router_continents"));
 
     /**
      * Preset-only copies of vanilla's {@code overworld/depth} and {@code overworld/sloped_cheese}.
@@ -47,22 +47,22 @@ public class DataGenerators {
      * Instead the endless_ocean router is built against these copies (see {@link #redirecting}).
      */
     public static final ResourceKey<DensityFunction> DEPTH =
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "depth"));
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "depth"));
     public static final ResourceKey<DensityFunction> SLOPED_CHEESE =
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "sloped_cheese"));
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "sloped_cheese"));
 
     private static final Map<ResourceKey<DensityFunction>, ResourceKey<DensityFunction>> VANILLA_REDIRECTS = Map.of(
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath("minecraft", "overworld/depth")), DEPTH,
-            ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.fromNamespaceAndPath("minecraft", "overworld/sloped_cheese")), SLOPED_CHEESE
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath("minecraft", "overworld/depth")), DEPTH,
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath("minecraft", "overworld/sloped_cheese")), SLOPED_CHEESE
     );
 
     /** The Serene Sailing noise router preset. */
     public static final ResourceKey<NoiseGeneratorSettings> ENDLESS_OCEAN_KEY =
-            ResourceKey.create(Registries.NOISE_SETTINGS, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
+            ResourceKey.create(Registries.NOISE_SETTINGS, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
 
     /** The Serene Sailing world preset key (used to register the Customize screen). */
     public static final ResourceKey<WorldPreset> ENDLESS_OCEAN_PRESET =
-            ResourceKey.create(Registries.WORLD_PRESET, ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
+            ResourceKey.create(Registries.WORLD_PRESET, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
 
     /**
      * Wraps a density-function lookup so that vanilla's overworld depth / sloped_cheese resolve to the
@@ -112,7 +112,7 @@ public class DataGenerators {
                             baseRouter.erosion(),
                             baseRouter.depth(),
                             baseRouter.ridges(),
-                            baseRouter.initialDensityWithoutJaggedness(), // clean vanilla wiring
+                            baseRouter.preliminarySurfaceLevel(), // clean vanilla wiring
                             baseRouter.finalDensity(),                    // clean vanilla wiring
                             baseRouter.veinToggle(),
                             baseRouter.veinRidged(),

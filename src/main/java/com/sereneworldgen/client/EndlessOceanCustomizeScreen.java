@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -102,16 +103,16 @@ public class EndlessOceanCustomizeScreen extends Screen {
         }
 
         @Override
-        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            if (keyCode == GLFW.GLFW_KEY_LEFT) {
+        public boolean keyPressed(KeyEvent event) {
+            if (event.key() == GLFW.GLFW_KEY_LEFT) {
                 this.setFrequency(EndlessOceanCustomizeScreen.this.selectedFrequency - 0.01);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+            if (event.key() == GLFW.GLFW_KEY_RIGHT) {
                 this.setFrequency(EndlessOceanCustomizeScreen.this.selectedFrequency + 0.01);
                 return true;
             }
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            return super.keyPressed(event);
         }
 
         @Override

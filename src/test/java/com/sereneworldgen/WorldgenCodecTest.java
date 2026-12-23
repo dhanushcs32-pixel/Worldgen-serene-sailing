@@ -68,7 +68,11 @@ public class WorldgenCodecTest {
     }
 
     private static Path resourcesRoot() throws URISyntaxException {
-        URL url = WorldgenCodecTest.class.getResource("/pack.mcmeta");
+        String prop = System.getProperty("sereneworldgen.resourcesDir");
+        if (prop != null && !prop.isBlank()) {
+            return Path.of(prop);
+        }
+        URL url = WorldgenCodecTest.class.getResource("/sereneworldgen.mixins.json");
         assertNotNull(url);
         return Path.of(url.toURI()).getParent();
     }

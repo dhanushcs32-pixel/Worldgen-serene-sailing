@@ -48,6 +48,11 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    unitTest {
+        enable()
+        testedMod = mods."${property('mod_id')}"
+    }
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
@@ -57,16 +62,9 @@ repositories {
 }
 
 dependencies {
-    testImplementation sourceSets.main.output
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
-}
-
-sourceSets {
-    test {
-        compileClasspath += sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.runtimeClasspath
-    }
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -76,6 +74,7 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+    systemProperty 'sereneworldgen.resourcesDir', sourceSets.main.output.resourcesDir.absolutePath
     testLogging {
         events 'failed', 'skipped'
         exceptionFormat = 'full'

@@ -30,6 +30,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.level.storage.WorldData;
 import net.minecraft.world.phys.AABB;
@@ -239,12 +240,13 @@ public class SpawnIslandHandler {
 
     private static void setWorldSpawn(ServerLevel serverLevel, LevelEvent.CreateSpawnPosition event, BlockPos spawnPos, double landRatio) {
         try {
-            serverLevel.setDefaultSpawnPos(spawnPos, 0.0f);
+            LevelData.RespawnData respawnData = LevelData.RespawnData.of(serverLevel.dimension(), spawnPos, 0.0f, 0.0f);
+            serverLevel.setRespawnData(respawnData);
             if (serverLevel.getLevelData() instanceof ServerLevelData serverLevelData) {
-                serverLevelData.setSpawn(spawnPos, 0.0f);
+                serverLevelData.setSpawn(respawnData);
             }
             if (event.getSettings() != null) {
-                event.getSettings().setSpawn(spawnPos, 0.0f);
+                event.getSettings().setSpawn(respawnData);
             }
             event.setCanceled(true);
 

@@ -13,7 +13,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
@@ -101,13 +101,13 @@ public final class SereneWorldgenSelfTest {
                 "island_offset", "island_target", "island_weight", "island_weight_inverse",
                 "natural_offset", "ocean_depth_offset", "router_continents", "sloped_cheese",
                 "spawn_island_bias", "terrain_offset")) {
-            ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, id);
+            Identifier loc = Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, id);
             check(dfReg.containsKey(loc), "Missing registered density function: " + loc);
         }
 
         var presetReg = overworld.registryAccess().lookupOrThrow(Registries.WORLD_PRESET);
         check(presetReg.containsKey(DataGenerators.ENDLESS_OCEAN_PRESET),
-                "Missing world preset: " + DataGenerators.ENDLESS_OCEAN_PRESET.location());
+                "Missing world preset: " + DataGenerators.ENDLESS_OCEAN_PRESET.identifier());
     }
 
     private static void verifyRuntimeLockAndNbt(MinecraftServer server) {
@@ -135,7 +135,7 @@ public final class SereneWorldgenSelfTest {
     private static void verifyStarterSpawnAndFlockGrid(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         int seaLevel = overworld.getChunkSource().getGenerator().getSeaLevel();
-        BlockPos spawnPos = overworld.getSharedSpawnPos();
+        BlockPos spawnPos = overworld.getRespawnData().pos();
 
         double distFromOrigin = Math.hypot(spawnPos.getX(), spawnPos.getZ());
         check(distFromOrigin <= SpawnIslandHandler.MAX_SEARCH_RADIUS + 16.0,
