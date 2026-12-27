@@ -21,20 +21,15 @@
         }
       },
       "when_out_of_range": {
-        "type": "minecraft:add",
-        "argument1": -0.85,
-        "argument2": {
-          "type": "minecraft:mul",
-          "argument1": "sereneworldgen:island_frequency_mask",
-          "argument2": {
-            "type": "minecraft:add",
-            "argument1": 0.85,
-            "argument2": {
-              "type": "minecraft:min",
-              "argument1": "sereneworldgen:continents",
-              "argument2": 0.14
-            }
-          }
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "sereneworldgen:terrain_offset",
+          "points": [
+            { "location": -1.400, "value": -1.05, "derivative": 0.00 },
+            { "location": -0.900, "value": -0.65, "derivative": 1.00 },
+            { "location": -0.740, "value": -0.45, "derivative": 1.30 },
+            { "location": -0.508, "value":  0.14, "derivative": 2.00 }
+          ]
         }
       }
     }

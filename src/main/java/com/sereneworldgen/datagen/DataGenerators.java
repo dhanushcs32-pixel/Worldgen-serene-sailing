@@ -68,8 +68,9 @@ public class DataGenerators {
             ResourceKey.create(Registries.WORLD_PRESET, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "endless_ocean"));
 
     /**
-     * Wraps a density-function lookup so that vanilla's overworld depth / sloped_cheese resolve to the
-     * mod's own copies. Everything else (offset, factor, jaggedness, caves...) stays vanilla.
+     * Wraps a density-function lookup so that vanilla's overworld offset / depth / sloped_cheese resolve
+     * to the mod's own preset functions (ensuring preliminarySurfaceLevel aligns with terrain_offset).
+     * Everything else (factor, jaggedness, caves...) stays vanilla.
      */
     private static HolderGetter<DensityFunction> redirecting(HolderGetter<DensityFunction> delegate) {
         return new HolderGetter<>() {

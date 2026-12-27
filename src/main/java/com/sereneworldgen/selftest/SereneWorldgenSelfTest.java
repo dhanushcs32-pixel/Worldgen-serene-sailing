@@ -105,6 +105,12 @@ public final class SereneWorldgenSelfTest {
             check(dfReg.containsKey(loc), "Missing registered density function: " + loc);
         }
 
+        var noiseReg = overworld.registryAccess().lookupOrThrow(Registries.NOISE);
+        for (String id : List.of("strait_carver", "archipelago_lift")) {
+            Identifier loc = Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, id);
+            check(noiseReg.containsKey(loc), "Missing registered noise parameters: " + loc);
+        }
+
         var presetReg = overworld.registryAccess().lookupOrThrow(Registries.WORLD_PRESET);
         check(presetReg.containsKey(DataGenerators.ENDLESS_OCEAN_PRESET),
                 "Missing world preset: " + DataGenerators.ENDLESS_OCEAN_PRESET.identifier());
@@ -201,6 +207,7 @@ public final class SereneWorldgenSelfTest {
                     } else if (c <= -0.55 && checkedOcean < 8) {
                         int y = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, overworld, randomState);
                         check(y < seaLevel, "Deep ocean column (" + x + "," + z + ") was above sea level: y=" + y);
+                        check(y >= -62, "Deep ocean trench (" + x + "," + z + ") exposed bedrock floor: y=" + y);
                         double prelimY = randomState.router().preliminarySurfaceLevel().compute(ctx);
                         check(prelimY < seaLevel,
                                 "Deep ocean column (" + x + "," + z + ") has preliminarySurfaceLevel >= seaLevel (" + prelimY + "), causing dry ocean holes");

@@ -28,10 +28,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * Diagnostic command: /sereneislands [radius] [step]
@@ -80,12 +78,12 @@ public final class SereneIslandsCommand {
         long startNs = System.nanoTime();
         int minSafeStep = Math.max(16, ((radius + MAX_GRID_HALF_CELLS - 1) / MAX_GRID_HALF_CELLS + 3) & ~3);
         int step = requestedStep > 0
-                ? Math.max(requestedStep, minSafeStep)
+                ? Math.max((requestedStep + 3) & ~3, minSafeStep)
                 : Math.max(32, ((radius / 60) / 4) * 4);
 
         Vec3 origin = source.getPosition();
-        int centerX = Mth.floor(origin.x);
-        int centerZ = Mth.floor(origin.z);
+        int centerX = Mth.floor(origin.x) & ~3;
+        int centerZ = Mth.floor(origin.z) & ~3;
         int halfCells = Math.max(1, radius / step);
         int gridDim = halfCells * 2 + 1;
         int totalCells = gridDim * gridDim;
@@ -200,7 +198,6 @@ public final class SereneIslandsCommand {
         int inspected = 0;
         int skippedShoals = 0;
         List<VerifiedLandmass> verified = new ArrayList<>();
-        Set<Landmass> displayedSet = new HashSet<>();
         for (Landmass m : rawLandmasses) {
             if (verified.size() >= MAX_DISPLAYED) {
                 break;
@@ -212,7 +209,6 @@ public final class SereneIslandsCommand {
                 continue;
             }
             verified.add(vm);
-            displayedSet.add(m);
         }
 
         // Also surface up to 3 largest landmasses hidden further out so big islands are never missed
@@ -224,7 +220,7 @@ public final class SereneIslandsCommand {
                 if (m.estDiameter < 250 || largestHidden.size() >= MAX_LARGEST_HIGHLIGHTS) {
                     break;
                 }
-                if (displayedSet.contains(m)) {
+                if (m.cells <= 1) {
                     continue;
                 }
                 VerifiedLandmass vm = verifyLandmass(m, generator, level, randomState, seaLevel);
@@ -292,7 +288,7 @@ public final class SereneIslandsCommand {
     private static void sendLandmassLine(CommandSourceStack source, String prefix, ChatFormatting prefixColor,
                                          VerifiedLandmass v, int centerX, int centerZ) {
         Landmass m = v.mass;
-        String dir = compassBearing(m.x - centerX, m.z - centerZ);
+        String dir = Math.round(m.shoreDistance) == 0 ? "here" : compassBearing(m.x - centerX, m.z - centerZ);
         boolean isStarter = Math.hypot(m.x, m.z) <= 160.0;
 
         String coordsText = "[" + m.x + ", " + v.tpY + ", " + m.z + "]";

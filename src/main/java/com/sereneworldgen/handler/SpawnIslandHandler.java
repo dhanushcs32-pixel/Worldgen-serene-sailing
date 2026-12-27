@@ -215,7 +215,7 @@ public class SpawnIslandHandler {
             if (surfaceY >= 63) {
                 BlockState state = chunk.getBlockState(new BlockPos(x & 15, surfaceY - 1, z & 15));
                 BlockState above = chunk.getBlockState(new BlockPos(x & 15, surfaceY, z & 15));
-                solidDry = state.getFluidState().isEmpty() && !state.isAir() && above.getFluidState().isEmpty();
+                solidDry = state.getFluidState().isEmpty() && !state.isAir() && !state.is(BlockTags.ICE) && above.getFluidState().isEmpty();
             }
         } else {
             // OCEAN_FLOOR_WG requires blocksMotion(), and NoiseBasedChunkGenerator only fills water below seaLevel (63).
@@ -347,7 +347,7 @@ public class SpawnIslandHandler {
             // Reject open-ocean and frozen-ocean ice chunks (~90%+ of world) before touching SavedData.
             // OCEAN_FLOOR ignores fluids, whereas MOTION_BLOCKING_NO_LEAVES returns water surface (62 + 1 = 63).
             int oceanFloorY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) + 1;
-            if (oceanFloorY < 63 || chunk.getBlockState(new BlockPos(8, oceanFloorY - 1, 8)).is(Blocks.ICE)) {
+            if (oceanFloorY < 63 || chunk.getBlockState(new BlockPos(8, oceanFloorY - 1, 8)).is(BlockTags.ICE)) {
                 return;
             }
 
@@ -412,7 +412,7 @@ public class SpawnIslandHandler {
         return spawnSheepFlock(serverLevel, centerPos, minCount, maxCount, false);
     }
 
-    public static boolean spawnSheepFlock(ServerLevel serverLevel, BlockPos centerPos, int minCount, int maxCount, boolean allowSnow) {
+    public static boolean spawnSheepFlock(ServerLevel serverLevel, BlockPos centerPos, int minCount, int maxCount, boolean allowStarterSurface) {
         try {
             if (serverLevel == null || centerPos == null) {
                 return false;
@@ -444,7 +444,7 @@ public class SpawnIslandHandler {
                         && !headState.is(Blocks.POWDER_SNOW)
                         && feetState.getCollisionShape(serverLevel, sheepPos).isEmpty()
                         && headState.getCollisionShape(serverLevel, sheepPos.above()).isEmpty()
-                        && isValidSheepGround(ground, allowSnow)) {
+                        && isValidSheepGround(ground, allowStarterSurface)) {
                     Sheep sheep = EntityType.SHEEP.create(serverLevel, EntitySpawnReason.CHUNK_GENERATION);
                     if (sheep != null) {
                         sheep.snapTo(targetX + 0.5, targetY, targetZ + 0.5, random.nextFloat() * 360.0f, 0.0f);
