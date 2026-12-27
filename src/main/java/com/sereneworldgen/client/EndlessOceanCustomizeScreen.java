@@ -66,12 +66,13 @@ public class EndlessOceanCustomizeScreen extends Screen {
         int centerY = this.height / 2;
 
         guiGraphics.drawCenteredString(this.font, this.title, centerX, 24, 0xFFFFFF);
-        // TODO (next release): Wrap subtitle text (e.g. MultiLineLabel / drawWordWrap) so it does not clip
-        // horizontally on narrow windows (854x480) or high GUI scales (3-4).
-        guiGraphics.drawCenteredString(
-                this.font,
+        var subtitleLines = this.font.split(
                 Component.translatable("screen.sereneworldgen.customize.subtitle"),
-                centerX, centerY - 40, 0xA0A0A0);
+                Math.max(160, this.width - 40));
+        int subY = centerY - 28 - subtitleLines.size() * 11;
+        for (int i = 0; i < subtitleLines.size(); i++) {
+            guiGraphics.drawCenteredString(this.font, subtitleLines.get(i), centerX, subY + i * 11, 0xA0A0A0);
+        }
     }
 
     @Override

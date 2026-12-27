@@ -37,7 +37,8 @@ public class DatapackIntegrityTest {
                 Matcher m = MOD_REF.matcher(Files.readString(file));
                 while (m.find()) {
                     // type ids (e.g. spawn_island_bias) share their name with a shipped file, so this covers both
-                    if (!Files.exists(dir.resolve(m.group(1) + ".json"))) {
+                    Path noiseDir = dir.getParent().resolve("noise");
+                    if (!Files.exists(dir.resolve(m.group(1) + ".json")) && !Files.exists(noiseDir.resolve(m.group(1) + ".json"))) {
                         problems.add(file.getFileName() + " -> sereneworldgen:" + m.group(1));
                     }
                 }

@@ -64,13 +64,18 @@ public final class StructureDryLandGuard {
 
         int seaLevel = context.chunkGenerator().getSeaLevel();
         BlockPos pos = stub.position();
-        if (pos.getY() < seaLevel - 2 || pos.getY() > seaLevel + 80) {
+        if (pos.getY() > seaLevel + 120) {
             return true;
         }
 
         int cx = pos.getX();
         int cz = pos.getZ();
         int centerFloor = oceanFloorY(context, cx, cz);
+
+        // Exempt genuinely underground structures buried beneath solid terrain, not structures sitting on an underwater seabed.
+        if (pos.getY() < centerFloor - 4) {
+            return true;
+        }
 
         if (structure instanceof SwampHutStructure) {
             return centerFloor >= seaLevel - 4;

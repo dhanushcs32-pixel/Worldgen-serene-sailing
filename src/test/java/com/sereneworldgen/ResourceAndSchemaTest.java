@@ -16,7 +16,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -197,6 +196,7 @@ public class ResourceAndSchemaTest {
         assertEquals("sereneworldgen:router_continents", router.get("continents").getAsString());
         assertEquals("sereneworldgen:depth", router.get("depth").getAsString());
         assertTrue(raw.contains("\"sereneworldgen:sloped_cheese\""), "final_density must reference sereneworldgen:sloped_cheese");
+        assertTrue(router.get("initial_density_without_jaggedness").toString().contains("\"sereneworldgen:depth\""), "initial_density_without_jaggedness must reference sereneworldgen:depth");
     }
 
     private static List<String> readStringArray(JsonArray arr) {
