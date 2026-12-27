@@ -344,11 +344,10 @@ public class SpawnIslandHandler {
             int cx = chunkPos.getMinBlockX() + 8;
             int cz = chunkPos.getMinBlockZ() + 8;
 
-            // Reject open-ocean chunks (~90%+ of world) before touching SavedData.
+            // Reject open-ocean and frozen-ocean ice chunks (~90%+ of world) before touching SavedData.
             // OCEAN_FLOOR ignores fluids, whereas MOTION_BLOCKING_NO_LEAVES returns water surface (62 + 1 = 63).
-            // TODO (next release): In frozen oceans, surface ice at y=62 satisfies OCEAN_FLOOR (62 + 1 == 63)
-            // and falls through to FlockGridSavedData.get(...) before rejecting Blocks.ICE; fast-reject ice here.
-            if (chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) + 1 < 63) {
+            int oceanFloorY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) + 1;
+            if (oceanFloorY < 63 || chunk.getBlockState(new BlockPos(8, oceanFloorY - 1, 8)).is(Blocks.ICE)) {
                 return;
             }
 
