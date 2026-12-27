@@ -81,7 +81,7 @@ public class DatapackIntegrityTest {
                 "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark",
                 "minecraft:swamp", "minecraft:mangrove_swamp",
                 "minecraft:jagged_peaks", "minecraft:stony_peaks", "minecraft:meadow", "minecraft:grove",
-                "minecraft:river")) {
+                "minecraft:river", "minecraft:pale_garden")) {
             assertTrue(content.contains("\"" + expectedBiome + "\""), "preset must include biome " + expectedBiome);
         }
     }

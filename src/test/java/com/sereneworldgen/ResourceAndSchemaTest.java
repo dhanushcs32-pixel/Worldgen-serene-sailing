@@ -201,6 +201,11 @@ public class ResourceAndSchemaTest {
         assertEquals("sereneworldgen:router_continents", router.get("continents").getAsString());
         assertEquals("sereneworldgen:depth", router.get("depth").getAsString());
         assertTrue(raw.contains("\"sereneworldgen:sloped_cheese\""), "final_density must reference sereneworldgen:sloped_cheese");
+        String prelimJson = router.get("preliminary_surface_level").toString();
+        assertTrue(prelimJson.contains("\"sereneworldgen:terrain_offset\""),
+                "preliminary_surface_level must reference sereneworldgen:terrain_offset (prevents dry ocean craters)");
+        assertFalse(prelimJson.contains("\"minecraft:overworld/offset\""),
+                "preliminary_surface_level must not reference vanilla minecraft:overworld/offset");
     }
 
     private static List<String> readStringArray(JsonArray arr) {

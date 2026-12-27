@@ -243,7 +243,7 @@
                                 },
                                 "argument2": {
                                   "type": "minecraft:cache_2d",
-                                  "argument": "minecraft:overworld/offset"
+                                  "argument": "sereneworldgen:terrain_offset"
                                 }
                               },
                               "argument2": {
@@ -291,7 +291,7 @@
                 "argument1": -1.0,
                 "argument2": {
                   "type": "minecraft:cache_2d",
-                  "argument": "minecraft:overworld/offset"
+                  "argument": "sereneworldgen:terrain_offset"
                 }
               }
             }

@@ -201,6 +201,9 @@ public final class SereneWorldgenSelfTest {
                     } else if (c <= -0.55 && checkedOcean < 8) {
                         int y = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, overworld, randomState);
                         check(y < seaLevel, "Deep ocean column (" + x + "," + z + ") was above sea level: y=" + y);
+                        double prelimY = randomState.router().preliminarySurfaceLevel().compute(ctx);
+                        check(prelimY < seaLevel,
+                                "Deep ocean column (" + x + "," + z + ") has preliminarySurfaceLevel >= seaLevel (" + prelimY + "), causing dry ocean holes");
                         Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(
                                 QuartPos.fromBlock(x), QuartPos.fromBlock(seaLevel), QuartPos.fromBlock(z), randomState.sampler());
                         check(biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN),

@@ -50,8 +50,11 @@ public class DataGenerators {
             ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "depth"));
     public static final ResourceKey<DensityFunction> SLOPED_CHEESE =
             ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "sloped_cheese"));
+    public static final ResourceKey<DensityFunction> TERRAIN_OFFSET =
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath(SereneOceanWorldgen.MOD_ID, "terrain_offset"));
 
     private static final Map<ResourceKey<DensityFunction>, ResourceKey<DensityFunction>> VANILLA_REDIRECTS = Map.of(
+            ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath("minecraft", "overworld/offset")), TERRAIN_OFFSET,
             ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath("minecraft", "overworld/depth")), DEPTH,
             ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.fromNamespaceAndPath("minecraft", "overworld/sloped_cheese")), SLOPED_CHEESE
     );
