@@ -21,6 +21,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -170,5 +170,23 @@ public class WorldgenCodecTest {
         assertEquals(63, settings.seaLevel());
         assertTrue(settings.aquifersEnabled());
         assertTrue(settings.oreVeinsEnabled());
+    }
+
+    @Test
+    @DisplayName("Every shipped worldgen/noise/*.json decodes cleanly through NoiseParameters.DIRECT_CODEC")
+    void shippedNoiseParametersDecode() throws IOException, URISyntaxException {
+        Path noiseDir = resourcesRoot().resolve("data/sereneworldgen/worldgen/noise");
+        assertTrue(Files.isDirectory(noiseDir), "worldgen/noise directory must exist");
+        int decoded = 0;
+        try (Stream<Path> files = Files.list(noiseDir)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".json")).sorted().toList()) {
+                JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+                DataResult<NormalNoise.NoiseParameters> result = NormalNoise.NoiseParameters.DIRECT_CODEC.parse(JsonOps.INSTANCE, json);
+                assertTrue(result.isSuccess(),
+                        () -> "Failed to decode noise " + file.getFileName() + ": " + result.error().map(DataResult.Error::message).orElse("unknown"));
+                decoded++;
+            }
+        }
+        assertEquals(2, decoded, "Expected 2 custom noise parameter files (strait_carver, archipelago_lift)");
     }
 }

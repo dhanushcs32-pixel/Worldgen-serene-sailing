@@ -8,34 +8,28 @@
       "min_inclusive": -0.508,
       "max_exclusive": 100.0,
       "when_in_range": {
-        "type": "minecraft:clamp",
-        "input": {
-          "type": "minecraft:add",
-          "argument1": 4.57,
-          "argument2": {
-            "type": "minecraft:mul",
-            "argument1": 8.7,
-            "argument2": "sereneworldgen:terrain_offset"
-          }
-        },
-        "min": 0.15,
-        "max": 0.6
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "sereneworldgen:terrain_offset",
+          "points": [
+            { "location": -0.508, "value": 0.16, "derivative": 6.00 },
+            { "location": -0.475, "value": 0.36, "derivative": 3.00 },
+            { "location": -0.340, "value": 0.47, "derivative": 0.85 },
+            { "location": -0.220, "value": 0.58, "derivative": 0.90 },
+            { "location":  0.100, "value": 0.85, "derivative": 0.00 }
+          ]
+        }
       },
       "when_out_of_range": {
-        "type": "minecraft:add",
-        "argument1": -0.85,
-        "argument2": {
-          "type": "minecraft:mul",
-          "argument1": "sereneworldgen:island_frequency_mask",
-          "argument2": {
-            "type": "minecraft:add",
-            "argument1": 0.85,
-            "argument2": {
-              "type": "minecraft:min",
-              "argument1": "sereneworldgen:continents",
-              "argument2": 0.14
-            }
-          }
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "sereneworldgen:terrain_offset",
+          "points": [
+            { "location": -1.400, "value": -1.05, "derivative": 0.00 },
+            { "location": -0.900, "value": -0.65, "derivative": 1.00 },
+            { "location": -0.740, "value": -0.45, "derivative": 1.30 },
+            { "location": -0.508, "value":  0.14, "derivative": 2.00 }
+          ]
         }
       }
     }

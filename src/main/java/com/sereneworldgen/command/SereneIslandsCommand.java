@@ -34,14 +34,16 @@ import java.util.Locale;
 /**
  * Diagnostic command: /sereneislands [radius] [step]
  * Scans the Endless Ocean noise router without generating chunks and lists nearby landmasses
- * with clickable /tp links, distance/bearing, approximate width, and land coverage percentage.
+ * sorted by nearest shoreline distance with clickable /tp links, centroid anchors, and largest-island highlights.
  */
 public final class SereneIslandsCommand {
 
     private static final int DEFAULT_RADIUS = 3000;
     private static final int MIN_RADIUS = 256;
     private static final int MAX_RADIUS = 12000;
+    private static final int MAX_GRID_HALF_CELLS = 400; // caps grid at 801x801 to prevent main-thread stalls
     private static final int MAX_DISPLAYED = 15;
+    private static final int MAX_LARGEST_HIGHLIGHTS = 3;
     private static final String[] COMPASS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     private SereneIslandsCommand() {}
@@ -74,15 +76,14 @@ public final class SereneIslandsCommand {
         }
 
         long startNs = System.nanoTime();
-        // TODO (next release): Cap max grid dimensions (e.g. step >= Math.max(16, radius / 400) or gridDim <= 801)
-        // so /sereneislands 12000 16 (2.25M samples) cannot stall the server thread for ~18-20s.
+        int minSafeStep = Math.max(16, ((radius + MAX_GRID_HALF_CELLS - 1) / MAX_GRID_HALF_CELLS + 3) & ~3);
         int step = requestedStep > 0
-                ? requestedStep
+                ? Math.max((requestedStep + 3) & ~3, minSafeStep)
                 : Math.max(32, ((radius / 60) / 4) * 4);
 
         Vec3 origin = source.getPosition();
-        int centerX = Mth.floor(origin.x);
-        int centerZ = Mth.floor(origin.z);
+        int centerX = Mth.floor(origin.x) & ~3;
+        int centerZ = Mth.floor(origin.z) & ~3;
         int halfCells = Math.max(1, radius / step);
         int gridDim = halfCells * 2 + 1;
         int totalCells = gridDim * gridDim;
@@ -129,20 +130,26 @@ public final class SereneIslandsCommand {
             visited[start] = true;
             queue[tail++] = start;
 
-            int cells = 0;
-            int peakIdx = start;
-            double peakVal = values[start];
+            long sumX = 0L;
+            long sumZ = 0L;
+            double nearestDistSq = Double.POSITIVE_INFINITY;
 
             while (head < tail) {
                 int cur = queue[head++];
-                cells++;
-                if (values[cur] > peakVal) {
-                    peakVal = values[cur];
-                    peakIdx = cur;
-                }
-
                 int cx = cur % gridDim;
                 int cz = cur / gridDim;
+                int wx = originX + cx * step;
+                int wz = originZ + cz * step;
+                sumX += wx;
+                sumZ += wz;
+
+                double dx0 = wx - centerX;
+                double dz0 = wz - centerZ;
+                double dSq = dx0 * dx0 + dz0 * dz0;
+                if (dSq < nearestDistSq) {
+                    nearestDistSq = dSq;
+                }
+
                 for (int dz = -1; dz <= 1; dz++) {
                     int nz = cz + dz;
                     if (nz < 0 || nz >= gridDim) continue;
@@ -160,14 +167,32 @@ public final class SereneIslandsCommand {
                 }
             }
 
-            int peakX = originX + (peakIdx % gridDim) * step;
-            int peakZ = originZ + (peakIdx / gridDim) * step;
-            double dist = Math.hypot(peakX - centerX, peakZ - centerZ);
+            // Pick a land cell near the island's centroid (favoring high interior ground) as the teleport anchor
+            int cells = tail;
+            double centX = (double) sumX / cells;
+            double centZ = (double) sumZ / cells;
+            int anchorIdx = queue[0];
+            double bestScore = Double.NEGATIVE_INFINITY;
+            for (int i = 0; i < cells; i++) {
+                int idx = queue[i];
+                int wx = originX + (idx % gridDim) * step;
+                int wz = originZ + (idx / gridDim) * step;
+                double distFromCent = Math.hypot(wx - centX, wz - centZ);
+                double score = values[idx] * 250.0 - distFromCent;
+                if (score > bestScore) {
+                    bestScore = score;
+                    anchorIdx = idx;
+                }
+            }
+
+            int anchorX = originX + (anchorIdx % gridDim) * step;
+            int anchorZ = originZ + (anchorIdx / gridDim) * step;
+            double shoreDist = Math.sqrt(nearestDistSq);
             int estDiameter = (int) Math.round(2.0 * Math.sqrt((double) cells * step * step / Math.PI));
-            rawLandmasses.add(new Landmass(peakX, peakZ, cells, estDiameter, dist));
+            rawLandmasses.add(new Landmass(anchorX, anchorZ, cells, estDiameter, shoreDist));
         }
 
-        rawLandmasses.sort(Comparator.comparingDouble(Landmass::distance));
+        rawLandmasses.sort(Comparator.comparingDouble(Landmass::shoreDistance));
 
         int inspected = 0;
         int skippedShoals = 0;
@@ -177,18 +202,31 @@ public final class SereneIslandsCommand {
                 break;
             }
             inspected++;
-            int surfaceY = generator.getBaseHeight(m.x, m.z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
-            if (surfaceY < seaLevel && m.cells == 1) {
+            VerifiedLandmass vm = verifyLandmass(m, generator, level, randomState, seaLevel);
+            if (vm == null) {
                 skippedShoals++;
-                continue; // skip 1-sample submerged shoal
+                continue;
             }
-            int tpY = Math.max(surfaceY, seaLevel) + 1;
-            Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(
-                    QuartPos.fromBlock(m.x), QuartPos.fromBlock(tpY), QuartPos.fromBlock(m.z), randomState.sampler());
-            String biomeName = biome.unwrapKey()
-                    .map(k -> k.location().getPath())
-                    .orElse("unknown");
-            verified.add(new VerifiedLandmass(m, tpY, biomeName));
+            verified.add(vm);
+        }
+
+        // Also surface up to 3 largest landmasses hidden further out so big islands are never missed
+        List<VerifiedLandmass> largestHidden = new ArrayList<>();
+        if (rawLandmasses.size() > inspected) {
+            List<Landmass> bySize = new ArrayList<>(rawLandmasses.subList(inspected, rawLandmasses.size()));
+            bySize.sort(Comparator.comparingInt(Landmass::estDiameter).reversed());
+            for (Landmass m : bySize) {
+                if (m.estDiameter < 250 || largestHidden.size() >= MAX_LARGEST_HIGHLIGHTS) {
+                    break;
+                }
+                if (m.cells <= 1) {
+                    continue;
+                }
+                VerifiedLandmass vm = verifyLandmass(m, generator, level, randomState, seaLevel);
+                if (vm != null) {
+                    largestHidden.add(vm);
+                }
+            }
         }
 
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
@@ -210,33 +248,18 @@ public final class SereneIslandsCommand {
 
         int index = 1;
         for (VerifiedLandmass v : verified) {
-            Landmass m = v.mass;
-            String dir = compassBearing(m.x - centerX, m.z - centerZ);
-            boolean isStarter = Math.hypot(m.x, m.z) <= 160.0;
-
-            String coordsText = "[" + m.x + ", " + v.tpY + ", " + m.z + "]";
-            MutableComponent coordsLink = Component.literal(coordsText).withStyle(Style.EMPTY
-                    .withColor(ChatFormatting.AQUA)
-                    .withUnderlined(true)
-                    .withClickEvent(new ClickEvent.RunCommand(
-                            "/tp @s " + m.x + " " + v.tpY + " " + m.z))
-                    .withHoverEvent(new HoverEvent.ShowText(
-                            Component.literal("Click to teleport to " + coordsText))));
-
-            MutableComponent line = Component.literal("#" + index + " ")
-                    .withStyle(ChatFormatting.YELLOW)
-                    .append(coordsLink)
-                    .append(Component.literal(String.format(
-                                    Locale.ROOT,
-                                    " (%dm %s) ~%dm wide - %s%s",
-                                    Math.round(m.distance), dir, m.estDiameter, v.biome,
-                                    isStarter ? " [starter]" : ""))
-                            .withStyle(ChatFormatting.WHITE));
-            source.sendSuccess(() -> line, false);
+            sendLandmassLine(source, "#" + index + " ", ChatFormatting.YELLOW, v, centerX, centerZ);
             index++;
         }
 
-        int remaining = rawLandmasses.size() - inspected;
+        if (!largestHidden.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("Largest further out:").withStyle(ChatFormatting.GOLD), false);
+            for (VerifiedLandmass v : largestHidden) {
+                sendLandmassLine(source, " * ", ChatFormatting.GREEN, v, centerX, centerZ);
+            }
+        }
+
+        int remaining = rawLandmasses.size() - inspected - largestHidden.size();
         if (remaining > 0) {
             int hidden = remaining;
             source.sendSuccess(() -> Component.literal("...and " + hidden + " more further out.")
@@ -244,6 +267,48 @@ public final class SereneIslandsCommand {
         }
 
         return verified.size();
+    }
+
+    private static VerifiedLandmass verifyLandmass(Landmass m, ChunkGenerator generator, ServerLevel level,
+                                                   RandomState randomState, int seaLevel) {
+        int surfaceY = generator.getBaseHeight(m.x, m.z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
+        if (surfaceY < seaLevel && m.cells == 1) {
+            return null; // skip 1-sample submerged shoal
+        }
+        int tpY = Math.max(surfaceY, seaLevel) + 1;
+        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(
+                QuartPos.fromBlock(m.x), QuartPos.fromBlock(tpY), QuartPos.fromBlock(m.z), randomState.sampler());
+        String biomeName = biome.unwrapKey()
+                .map(k -> k.location().getPath())
+                .orElse("unknown");
+        return new VerifiedLandmass(m, tpY, biomeName);
+    }
+
+    private static void sendLandmassLine(CommandSourceStack source, String prefix, ChatFormatting prefixColor,
+                                         VerifiedLandmass v, int centerX, int centerZ) {
+        Landmass m = v.mass;
+        String dir = Math.round(m.shoreDistance) == 0 ? "here" : compassBearing(m.x - centerX, m.z - centerZ);
+        boolean isStarter = Math.hypot(m.x, m.z) <= 160.0;
+
+        String coordsText = "[" + m.x + ", " + v.tpY + ", " + m.z + "]";
+        MutableComponent coordsLink = Component.literal(coordsText).withStyle(Style.EMPTY
+                .withColor(ChatFormatting.AQUA)
+                .withUnderlined(true)
+                .withClickEvent(new ClickEvent.RunCommand(
+                        "/tp @s " + m.x + " " + v.tpY + " " + m.z))
+                .withHoverEvent(new HoverEvent.ShowText(
+                        Component.literal("Click to teleport to " + coordsText))));
+
+        MutableComponent line = Component.literal(prefix)
+                .withStyle(prefixColor)
+                .append(coordsLink)
+                .append(Component.literal(String.format(
+                                Locale.ROOT,
+                                " (%dm %s) ~%dm wide - %s%s",
+                                Math.round(m.shoreDistance), dir, m.estDiameter, v.biome,
+                                isStarter ? " [starter]" : ""))
+                        .withStyle(ChatFormatting.WHITE));
+        source.sendSuccess(() -> line, false);
     }
 
     private static String compassBearing(int dx, int dz) {
@@ -256,7 +321,7 @@ public final class SereneIslandsCommand {
         return COMPASS[idx];
     }
 
-    private record Landmass(int x, int z, int cells, int estDiameter, double distance) {}
+    private record Landmass(int x, int z, int cells, int estDiameter, double shoreDistance) {}
     private record VerifiedLandmass(Landmass mass, int tpY, String biome) {}
 
     private static final class MutableContext implements DensityFunction.FunctionContext {
