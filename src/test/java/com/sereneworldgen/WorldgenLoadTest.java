@@ -3,6 +3,7 @@ package com.sereneworldgen;
 import com.sereneworldgen.handler.SpawnIslandHandler;
 import com.sereneworldgen.handler.SpawnSearchPattern;
 import com.sereneworldgen.worldgen.IslandFrequencyOffset;
+import com.sereneworldgen.worldgen.IslandSizeScale;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -139,5 +140,26 @@ public class WorldgenLoadTest {
         assertTrue(SpawnIslandHandler.isValidSheepGround(Blocks.STONE.defaultBlockState(), true));
         assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.POWDER_SNOW.defaultBlockState(), true));
         assertFalse(SpawnIslandHandler.isValidSheepGround(Blocks.WATER.defaultBlockState(), true));
+    }
+
+    @Test
+    @DisplayName("IslandSizeScale: 1.0x passthrough, 2.0x halves sampled coords, 0.5x doubles sampled coords, floors negatives")
+    void testIslandSizeScaleCoordinates() {
+        DensityFunction echoX = new DensityFunction.SimpleFunction() {
+            @Override public double compute(FunctionContext ctx) { return ctx.blockX(); }
+            @Override public double minValue() { return -1e9; }
+            @Override public double maxValue() { return 1e9; }
+            @Override public net.minecraft.util.KeyDispatchDataCodec<? extends DensityFunction> codec() { return null; }
+        };
+
+        assertEquals(100.0, new IslandSizeScale(echoX, 1.00).compute(new DummyContext(100, 64, 0)), 1e-9);
+        assertEquals(50.0, new IslandSizeScale(echoX, 2.00).compute(new DummyContext(100, 64, 0)), 1e-9);
+        assertEquals(200.0, new IslandSizeScale(echoX, 0.50).compute(new DummyContext(100, 64, 0)), 1e-9);
+        assertEquals(-1.0, new IslandSizeScale(echoX, 2.00).compute(new DummyContext(-1, 64, 0)), 1e-9, "negative floor avoids seam at 0");
+        assertEquals(0.0, new IslandSizeScale(echoX, 1.50).compute(null), 1e-9, "null context safe");
+        assertEquals(1.0, IslandSizeScale.straitWeightFor(0.40), 1e-9);
+        assertEquals(1.0, IslandSizeScale.straitWeightFor(1.00), 1e-9);
+        assertEquals(0.15, IslandSizeScale.straitWeightFor(2.50), 1e-9);
+        assertEquals(-0.15, new IslandSizeScale(DensityFunctions.constant(-1.0), 2.50, true).compute(new DummyContext(100, 64, 0)), 1e-9);
     }
 }

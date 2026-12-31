@@ -109,7 +109,7 @@ public final class SereneIslandsCommand {
                 double c = continents.compute(ctx);
                 int idx = rowOffset + gx;
                 values[idx] = c;
-                if (c >= 0.145) {
+                if (c >= 0.265) {
                     isLand[idx] = true;
                     landCellCount++;
                 }
@@ -231,12 +231,13 @@ public final class SereneIslandsCommand {
 
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
         double freq = SereneWorldgenRuntime.resolveActiveFrequency();
+        double size = SereneWorldgenRuntime.resolveActiveIslandSize();
         double landPct = (100.0 * landCellCount) / totalCells;
 
         Component header = Component.literal(String.format(
                         Locale.ROOT,
-                        "[OceanWorldGen] Freq: %d%% (%.2f) | Radius: %d (step %d) | Land: %.2f%% | Found: %d (%d ms)",
-                        Math.round(freq * 100.0), freq, radius, step, landPct, rawLandmasses.size() - skippedShoals, elapsedMs))
+                        "[OceanWorldGen] Freq: %d%% (%.2f) | Size: %.2fx | Radius: %d (step %d) | Land: %.2f%% | Found: %d (%d ms)",
+                        Math.round(freq * 100.0), freq, size, radius, step, landPct, rawLandmasses.size() - skippedShoals, elapsedMs))
                 .withStyle(ChatFormatting.GOLD);
         source.sendSuccess(() -> header, false);
 

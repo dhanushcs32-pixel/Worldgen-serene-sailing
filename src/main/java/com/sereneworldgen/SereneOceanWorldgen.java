@@ -2,13 +2,14 @@ package com.sereneworldgen;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
+import com.sereneworldgen.command.SereneIslandsCommand;
 import com.sereneworldgen.config.SereneWorldgenConfig;
 import com.sereneworldgen.datagen.DataGenerators;
-import com.sereneworldgen.command.SereneIslandsCommand;
 import com.sereneworldgen.handler.SpawnIslandHandler;
 import com.sereneworldgen.selftest.SereneWorldgenSelfTest;
 import com.sereneworldgen.worldgen.IslandFrequencyMask;
 import com.sereneworldgen.worldgen.IslandFrequencyOffset;
+import com.sereneworldgen.worldgen.IslandSizeScale;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -37,6 +38,9 @@ public class SereneOceanWorldgen {
 
     public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<IslandFrequencyOffset>> ISLAND_FREQUENCY_OFFSET =
             DENSITY_FUNCTION_TYPES.register("island_frequency_offset", () -> IslandFrequencyOffset.CODEC);
+
+    public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<IslandSizeScale>> ISLAND_SIZE_SCALE =
+            DENSITY_FUNCTION_TYPES.register("island_size_scale", () -> IslandSizeScale.CODEC);
 
     public SereneOceanWorldgen(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("[SereneOceanWorldgen] Initializing Oceanic Worldgen Presets.");

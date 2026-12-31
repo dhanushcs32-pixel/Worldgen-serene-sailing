@@ -5,16 +5,17 @@
     "argument": {
       "type": "minecraft:range_choice",
       "input": "sereneworldgen:terrain_offset",
-      "min_inclusive": -0.508,
+      "min_inclusive": -0.535,
       "max_exclusive": 100.0,
       "when_in_range": {
         "type": "minecraft:spline",
         "spline": {
           "coordinate": "sereneworldgen:terrain_offset",
           "points": [
-            { "location": -0.508, "value": 0.16, "derivative": 6.00 },
-            { "location": -0.475, "value": 0.36, "derivative": 3.00 },
-            { "location": -0.340, "value": 0.47, "derivative": 0.85 },
+            { "location": -0.535, "value": 0.16, "derivative": 4.00 },
+            { "location": -0.508, "value": 0.27, "derivative": 4.20 },
+            { "location": -0.490, "value": 0.36, "derivative": 3.00 },
+            { "location": -0.360, "value": 0.47, "derivative": 0.85 },
             { "location": -0.220, "value": 0.58, "derivative": 0.90 },
             { "location":  0.100, "value": 0.85, "derivative": 0.00 }
           ]
@@ -27,8 +28,8 @@
           "points": [
             { "location": -1.400, "value": -1.05, "derivative": 0.00 },
             { "location": -0.900, "value": -0.65, "derivative": 1.00 },
-            { "location": -0.740, "value": -0.45, "derivative": 1.30 },
-            { "location": -0.508, "value":  0.14, "derivative": 2.00 }
+            { "location": -0.740, "value": -0.45, "derivative": 1.40 },
+            { "location": -0.535, "value":  0.14, "derivative": 2.40 }
           ]
         }
       }

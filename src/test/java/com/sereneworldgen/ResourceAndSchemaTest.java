@@ -109,8 +109,10 @@ public class ResourceAndSchemaTest {
                 "screen.sereneworldgen.customize.title",
                 "screen.sereneworldgen.customize.subtitle",
                 "screen.sereneworldgen.customize.slider",
+                "screen.sereneworldgen.customize.size_slider",
                 "screen.sereneworldgen.customize.reset",
-                "sereneworldgen.configuration.islandFrequency")) {
+                "sereneworldgen.configuration.islandFrequency",
+                "sereneworldgen.configuration.islandSize")) {
             assertTrue(obj.has(key) && !obj.get(key).getAsString().isBlank(), "Missing lang key: " + key);
         }
     }
@@ -196,7 +198,11 @@ public class ResourceAndSchemaTest {
         assertEquals("sereneworldgen:router_continents", router.get("continents").getAsString());
         assertEquals("sereneworldgen:depth", router.get("depth").getAsString());
         assertTrue(raw.contains("\"sereneworldgen:sloped_cheese\""), "final_density must reference sereneworldgen:sloped_cheese");
-        assertTrue(router.get("initial_density_without_jaggedness").toString().contains("\"sereneworldgen:depth\""), "initial_density_without_jaggedness must reference sereneworldgen:depth");
+        String initDens = router.get("initial_density_without_jaggedness").toString();
+        assertTrue(initDens.contains("\"sereneworldgen:depth\""),
+                "initial_density_without_jaggedness must reference sereneworldgen:depth");
+        assertTrue(initDens.contains("\"sereneworldgen:scaled_factor\""),
+                "initial_density_without_jaggedness must reference sereneworldgen:scaled_factor");
     }
 
     private static List<String> readStringArray(JsonArray arr) {

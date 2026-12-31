@@ -5,5 +5,6 @@ public interface SereneLevelDataAccess {
     void sereneworldgen$setSereneWorld(boolean value);
     double sereneworldgen$getIslandFrequency();
     void sereneworldgen$setIslandFrequency(double value);
+    double sereneworldgen$getIslandSize();
+    void sereneworldgen$setIslandSize(double value);
 }
-

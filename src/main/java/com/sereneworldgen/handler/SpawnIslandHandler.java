@@ -88,11 +88,15 @@ public class SpawnIslandHandler {
         double freq = (worldData instanceof SereneLevelDataAccess access)
                 ? access.sereneworldgen$getIslandFrequency()
                 : SereneWorldgenRuntime.DEFAULT_FREQUENCY;
+        double islandSize = (worldData instanceof SereneLevelDataAccess access)
+                ? access.sereneworldgen$getIslandSize()
+                : SereneWorldgenRuntime.DEFAULT_ISLAND_SIZE;
         long seed = worldData.worldGenOptions().seed();
-        SereneWorldgenRuntime.setActiveWorld(freq, seed);
+        SereneWorldgenRuntime.setActiveWorld(freq, islandSize, seed);
         StructureDryLandGuard.clearCache();
-        LOGGER.info("[SereneOceanWorldgen] Active world locked: island frequency {}% ({}), seed {}",
-                Math.round(freq * 100.0), String.format(Locale.ROOT, "%.2f", freq), seed);
+        LOGGER.info("[SereneOceanWorldgen] Active world locked: island frequency {}% ({}), island size {}x, seed {}",
+                Math.round(freq * 100.0), String.format(Locale.ROOT, "%.2f", freq),
+                String.format(Locale.ROOT, "%.2f", islandSize), seed);
     }
 
     @SubscribeEvent

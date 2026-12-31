@@ -223,7 +223,7 @@
                           "argument1": "sereneworldgen:depth",
                           "argument2": {
                             "type": "minecraft:cache_2d",
-                            "argument": "minecraft:overworld/factor"
+                            "argument": "sereneworldgen:scaled_factor"
                           }
                         }
                       }

@@ -9,6 +9,7 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.Lifecycle;
 import com.sereneworldgen.worldgen.IslandFrequencyMask;
 import com.sereneworldgen.worldgen.IslandFrequencyOffset;
+import com.sereneworldgen.worldgen.IslandSizeScale;
 import com.sereneworldgen.worldgen.SpawnIslandBias;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -103,6 +104,13 @@ public class WorldgenCodecTest {
         assertEquals(offset.naturalOffset().compute(ctx), decodedOffset.naturalOffset().compute(ctx), 1e-9);
         assertEquals(offset.mask().compute(ctx), decodedOffset.mask().compute(ctx), 1e-9);
         assertEquals(offset.compute(ctx), decodedOffset.compute(ctx), 1e-9);
+
+        Codec<IslandSizeScale> scaleCodec = IslandSizeScale.CODEC.codec();
+        IslandSizeScale scale = new IslandSizeScale(DensityFunctions.constant(-0.35), 1.50);
+        JsonElement scaleJson = scaleCodec.encodeStart(stubRegistryOps, scale).getOrThrow();
+        IslandSizeScale decodedScale = scaleCodec.parse(stubRegistryOps, scaleJson).getOrThrow();
+        assertEquals(scale.sizeOverride(), decodedScale.sizeOverride(), 1e-9);
+        assertEquals(scale.compute(ctx), decodedScale.compute(ctx), 1e-9);
     }
 
     @Test
@@ -112,7 +120,10 @@ public class WorldgenCodecTest {
         Set<String> customFiles = Set.of(
                 "spawn_island_bias.json",
                 "island_frequency_mask.json",
-                "island_frequency_offset.json"
+                "island_frequency_offset.json",
+                "island_size_scale.json",
+                "scaled_factor.json",
+                "scaled_jaggedness.json"
         );
 
         int vanillaDecoded = 0;
@@ -154,6 +165,28 @@ public class WorldgenCodecTest {
         assertEquals("sereneworldgen:island_frequency_offset", offsetJson.get("type").getAsString());
         IslandFrequencyOffset decodedOffset = IslandFrequencyOffset.CODEC.codec().parse(stubRegistryOps, offsetJson).getOrThrow();
         assertEquals(-1.05, decodedOffset.deepFloor(), 1e-9);
+
+        JsonObject scaleJson = JsonParser.parseString(
+                Files.readString(dfDir.resolve("island_size_scale.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:add", scaleJson.get("type").getAsString());
+        JsonObject mainScale = scaleJson.getAsJsonObject("argument1");
+        assertEquals("sereneworldgen:island_size_scale", mainScale.get("type").getAsString());
+        IslandSizeScale decodedMain = IslandSizeScale.CODEC.codec().parse(stubRegistryOps, mainScale).getOrThrow();
+        assertFalse(decodedMain.continentFade());
+        JsonObject straitScale = scaleJson.getAsJsonObject("argument2");
+        assertEquals("sereneworldgen:island_size_scale", straitScale.get("type").getAsString());
+        IslandSizeScale decodedStrait = IslandSizeScale.CODEC.codec().parse(stubRegistryOps, straitScale).getOrThrow();
+        assertTrue(decodedStrait.continentFade());
+
+        for (String scaledFile : Set.of("scaled_factor.json", "scaled_jaggedness.json")) {
+            JsonObject wrapper = JsonParser.parseString(
+                    Files.readString(dfDir.resolve(scaledFile), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("minecraft:flat_cache", wrapper.get("type").getAsString());
+            JsonObject inner = wrapper.getAsJsonObject("argument").getAsJsonObject("argument");
+            assertEquals("sereneworldgen:island_size_scale", inner.get("type").getAsString());
+            IslandSizeScale decoded = IslandSizeScale.CODEC.codec().parse(stubRegistryOps, inner).getOrThrow();
+            assertEquals(-1.0, decoded.sizeOverride(), 1e-9);
+        }
     }
 
     @Test

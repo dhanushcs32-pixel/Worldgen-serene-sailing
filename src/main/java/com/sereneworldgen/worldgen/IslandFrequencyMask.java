@@ -11,7 +11,8 @@ import java.util.Arrays;
 
 /**
  * Macro-scale C2-smooth archipelago gate in [0.0, 1.0].
- * Delegates all stratified cellular & domain-warp math to {@link IslandFrequencyMath}.
+ * Scales cell sampling proportionally with the active world's island size so continents
+ * stay intact inside their mask pockets and sloped_cheese jaggedness gating stays aligned.
  */
 public record IslandFrequencyMask(double frequencyOverride) implements DensityFunction.SimpleFunction {
 
@@ -28,15 +29,18 @@ public record IslandFrequencyMask(double frequencyOverride) implements DensityFu
         if (ctx == null) {
             return 0.0;
         }
+        SereneWorldgenRuntime.ActiveWorld world = SereneWorldgenRuntime.resolveActiveWorld();
+        double invSize = 1.0 / world.islandSize();
+        double sx = ctx.blockX() * invSize;
+        double sz = ctx.blockZ() * invSize;
+
         if (this.frequencyOverride >= 0.0 && Double.isFinite(this.frequencyOverride)) {
             double activeFraction = IslandFrequencyMath.activeFractionFor(
                     SereneWorldgenRuntime.clampFrequency(this.frequencyOverride));
-            return IslandFrequencyMath.evaluateAt(ctx.blockX(), ctx.blockZ(),
-                    SereneWorldgenRuntime.resolveActiveSeed(), activeFraction);
+            return IslandFrequencyMath.evaluateAt(sx, sz, world.seed(), activeFraction);
         }
 
-        SereneWorldgenRuntime.ActiveWorld world = SereneWorldgenRuntime.resolveActiveWorld();
-        return IslandFrequencyMath.evaluateAt(ctx.blockX(), ctx.blockZ(), world.seed(), world.activeFraction());
+        return IslandFrequencyMath.evaluateAt(sx, sz, world.seed(), world.activeFraction());
     }
 
     @Override

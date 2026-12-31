@@ -133,5 +133,12 @@ public class IslandFrequencyTest {
         assertEquals(SereneWorldgenRuntime.DEFAULT_FREQUENCY, SereneWorldgenRuntime.clampFrequency(Double.NaN));
         assertEquals(0.0, SereneWorldgenRuntime.clampFrequency(-5.0));
         assertEquals(1.0, SereneWorldgenRuntime.clampFrequency(5.0));
+
+        SereneWorldgenRuntime.setActiveWorld(0.60, 1.75, 99L);
+        var sized = SereneWorldgenRuntime.resolveActiveWorld();
+        assertEquals(1.75, sized.islandSize(), 1e-9);
+        assertEquals(SereneWorldgenRuntime.DEFAULT_ISLAND_SIZE, SereneWorldgenRuntime.clampIslandSize(Double.NaN));
+        assertEquals(SereneWorldgenRuntime.MIN_ISLAND_SIZE, SereneWorldgenRuntime.clampIslandSize(0.01));
+        assertEquals(SereneWorldgenRuntime.MAX_ISLAND_SIZE, SereneWorldgenRuntime.clampIslandSize(9.0));
     }
 }
