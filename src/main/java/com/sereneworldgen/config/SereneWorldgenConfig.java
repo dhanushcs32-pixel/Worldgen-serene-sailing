@@ -28,9 +28,9 @@ public final class SereneWorldgenConfig {
                 .defineInRange("islandFrequency", SereneWorldgenRuntime.DEFAULT_FREQUENCY, 0.0, 1.0);
         ISLAND_SIZE = builder
                 .comment(
-                        "Scales horizontal island and archipelago size in new Endless Ocean worlds (0.40 to 2.50).",
+                        "Scales horizontal island and archipelago size in new Endless Ocean worlds (0.40 to 4.00).",
                         "1.00 is the default archipelago scale. Lower values (0.40 - 0.75) create smaller islets;",
-                        "higher values (1.50 - 2.50) create broad multi-biome continents. Saved per-world on creation.")
+                        "higher values (2.50 - 4.00) fuse archipelagos into multi-thousand-block continents. Saved per-world on creation.")
                 .defineInRange("islandSize",
                         SereneWorldgenRuntime.DEFAULT_ISLAND_SIZE,
                         SereneWorldgenRuntime.MIN_ISLAND_SIZE,

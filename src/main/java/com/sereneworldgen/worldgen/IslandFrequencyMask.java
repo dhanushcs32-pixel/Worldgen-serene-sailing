@@ -30,9 +30,13 @@ public record IslandFrequencyMask(double frequencyOverride) implements DensityFu
             return 0.0;
         }
         SereneWorldgenRuntime.ActiveWorld world = SereneWorldgenRuntime.resolveActiveWorld();
-        double invSize = 1.0 / world.islandSize();
-        double sx = ctx.blockX() * invSize;
-        double sz = ctx.blockZ() * invSize;
+        double size = world.islandSize();
+        // Scale by size^0.75 above 1.0x (~2.83x at 4.00x) so multi-thousand-block continents fit intact
+        // inside frequency pockets without stretching 4x4 macro-blocks to extreme ~15km voids.
+        double maskScale = size > SereneWorldgenRuntime.DEFAULT_ISLAND_SIZE ? Math.pow(size, 0.75) : size;
+        double invScale = 1.0 / maskScale;
+        double sx = ctx.blockX() * invScale;
+        double sz = ctx.blockZ() * invScale;
 
         if (this.frequencyOverride >= 0.0 && Double.isFinite(this.frequencyOverride)) {
             double activeFraction = IslandFrequencyMath.activeFractionFor(

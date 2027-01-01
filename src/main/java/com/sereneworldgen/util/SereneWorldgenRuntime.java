@@ -15,7 +15,7 @@ public final class SereneWorldgenRuntime {
     /** Default horizontal island scale (1.00x = 1.4.0 archipelago proportions). */
     public static final double DEFAULT_ISLAND_SIZE = 1.00;
     public static final double MIN_ISLAND_SIZE = 0.40;
-    public static final double MAX_ISLAND_SIZE = 2.50;
+    public static final double MAX_ISLAND_SIZE = 4.00;
 
     public record ActiveWorld(double frequency, double islandSize, long seed, double activeFraction) {
         public static ActiveWorld of(double frequency, double islandSize, long seed) {

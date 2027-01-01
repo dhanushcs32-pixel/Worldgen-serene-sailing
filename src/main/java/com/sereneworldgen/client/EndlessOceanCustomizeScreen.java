@@ -102,8 +102,11 @@ public class EndlessOceanCustomizeScreen extends Screen {
         if (size < 1.15) {
             return Component.translatable("screen.sereneworldgen.customize.size.default");
         }
-        if (size <= 1.65) {
+        if (size <= 1.85) {
             return Component.translatable("screen.sereneworldgen.customize.size.large");
+        }
+        if (size <= 2.75) {
+            return Component.translatable("screen.sereneworldgen.customize.size.huge");
         }
         return Component.translatable("screen.sereneworldgen.customize.size.continents");
     }

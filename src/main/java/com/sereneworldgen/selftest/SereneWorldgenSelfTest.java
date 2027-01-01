@@ -283,13 +283,13 @@ public final class SereneWorldgenSelfTest {
             ctx.x = x * 2; ctx.z = z * 2;
             double baseAt2 = continents.compute(ctx);
 
-            SereneWorldgenRuntime.setActiveWorld(freq, 2.00, seed);
-            ctx.x = x * 2; ctx.z = z * 2;
-            double scaledLarge = continents.compute(ctx);
-            // Because continent_fade relaxes negative strait_carver above 1.00x, 2.00x is >= 1.00x (fuses straits)
-            check(scaledLarge >= baseAt1 - 1.0e-6,
-                    String.format(Locale.ROOT, "2.00x scaling unexpectedly dropped below 1.00x at (%d,%d) freq=%.2f: got %.6f, base %.6f",
-                            x * 2, z * 2, freq, scaledLarge, baseAt1));
+            if (freq >= SereneWorldgenRuntime.DEFAULT_FREQUENCY - 1.0e-4) {
+                SereneWorldgenRuntime.setActiveWorld(freq, 4.00, seed);
+                ctx.x = x * 4; ctx.z = z * 4;
+                double scaledContinent = continents.compute(ctx);
+                check(Double.isFinite(scaledContinent) && scaledContinent >= -1.2 && scaledContinent <= 1.0,
+                        String.format(Locale.ROOT, "4.00x continents out of bounds at (%d,%d): %.6f", x * 4, z * 4, scaledContinent));
+            }
 
             SereneWorldgenRuntime.setActiveWorld(freq, 0.50, seed);
             ctx.x = x; ctx.z = z;

@@ -234,10 +234,15 @@ public final class SereneIslandsCommand {
         double size = SereneWorldgenRuntime.resolveActiveIslandSize();
         double landPct = (100.0 * landCellCount) / totalCells;
 
+        int totalFound = rawLandmasses.size() - skippedShoals;
+        int shownCount = verified.size() + largestHidden.size();
+        String foundSummary = totalFound > shownCount
+                ? String.format(Locale.ROOT, "%d (top %d shown)", totalFound, shownCount)
+                : String.valueOf(totalFound);
         Component header = Component.literal(String.format(
                         Locale.ROOT,
-                        "[OceanWorldGen] Freq: %d%% (%.2f) | Size: %.2fx | Radius: %d (step %d) | Land: %.2f%% | Found: %d (%d ms)",
-                        Math.round(freq * 100.0), freq, size, radius, step, landPct, rawLandmasses.size() - skippedShoals, elapsedMs))
+                        "[OceanWorldGen] Freq: %d%% (%.2f) | Size: %.2fx | Radius: %d (step %d) | Land: %.2f%% | Found: %s (%d ms)",
+                        Math.round(freq * 100.0), freq, size, radius, step, landPct, foundSummary, elapsedMs))
                 .withStyle(ChatFormatting.GOLD);
         source.sendSuccess(() -> header, false);
 

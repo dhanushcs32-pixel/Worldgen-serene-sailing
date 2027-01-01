@@ -157,9 +157,11 @@ public class WorldgenLoadTest {
         assertEquals(200.0, new IslandSizeScale(echoX, 0.50).compute(new DummyContext(100, 64, 0)), 1e-9);
         assertEquals(-1.0, new IslandSizeScale(echoX, 2.00).compute(new DummyContext(-1, 64, 0)), 1e-9, "negative floor avoids seam at 0");
         assertEquals(0.0, new IslandSizeScale(echoX, 1.50).compute(null), 1e-9, "null context safe");
-        assertEquals(1.0, IslandSizeScale.straitWeightFor(0.40), 1e-9);
-        assertEquals(1.0, IslandSizeScale.straitWeightFor(1.00), 1e-9);
-        assertEquals(0.15, IslandSizeScale.straitWeightFor(2.50), 1e-9);
-        assertEquals(-0.15, new IslandSizeScale(DensityFunctions.constant(-1.0), 2.50, true).compute(new DummyContext(100, 64, 0)), 1e-9);
+        assertEquals(1.0, IslandSizeScale.fadeWeightFor(0.40, 0.0), 1e-9);
+        assertEquals(1.0, IslandSizeScale.fadeWeightFor(1.00, 0.0), 1e-9);
+        assertEquals(0.0, IslandSizeScale.fadeWeightFor(4.00, 0.0), 1e-9);
+        assertEquals(0.15, IslandSizeScale.fadeWeightFor(4.00, 0.15), 1e-9);
+        assertEquals(0.0, new IslandSizeScale(DensityFunctions.constant(-1.0), 4.00, 0.0).compute(new DummyContext(100, 64, 0)), 1e-9);
+        assertEquals(0.15, new IslandSizeScale(DensityFunctions.constant(1.0), 4.00, 0.15).compute(new DummyContext(100, 64, 0)), 1e-9);
     }
 }

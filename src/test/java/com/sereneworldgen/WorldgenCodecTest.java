@@ -172,11 +172,16 @@ public class WorldgenCodecTest {
         JsonObject mainScale = scaleJson.getAsJsonObject("argument1");
         assertEquals("sereneworldgen:island_size_scale", mainScale.get("type").getAsString());
         IslandSizeScale decodedMain = IslandSizeScale.CODEC.codec().parse(stubRegistryOps, mainScale).getOrThrow();
-        assertFalse(decodedMain.continentFade());
-        JsonObject straitScale = scaleJson.getAsJsonObject("argument2");
-        assertEquals("sereneworldgen:island_size_scale", straitScale.get("type").getAsString());
+        assertEquals(1.0, decodedMain.continentFadeMin(), 1e-9);
+
+        JsonObject archAndStrait = scaleJson.getAsJsonObject("argument2");
+        JsonObject archScale = archAndStrait.getAsJsonObject("argument1");
+        IslandSizeScale decodedArch = IslandSizeScale.CODEC.codec().parse(stubRegistryOps, archScale).getOrThrow();
+        assertEquals(0.15, decodedArch.continentFadeMin(), 1e-9);
+
+        JsonObject straitScale = archAndStrait.getAsJsonObject("argument2");
         IslandSizeScale decodedStrait = IslandSizeScale.CODEC.codec().parse(stubRegistryOps, straitScale).getOrThrow();
-        assertTrue(decodedStrait.continentFade());
+        assertEquals(0.0, decodedStrait.continentFadeMin(), 1e-9);
 
         for (String scaledFile : Set.of("scaled_factor.json", "scaled_jaggedness.json")) {
             JsonObject wrapper = JsonParser.parseString(
