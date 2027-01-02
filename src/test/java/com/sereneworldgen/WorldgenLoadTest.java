@@ -159,6 +159,8 @@ public class WorldgenLoadTest {
         assertEquals(0.0, new IslandSizeScale(echoX, 1.50).compute(null), 1e-9, "null context safe");
         assertEquals(1.0, IslandSizeScale.fadeWeightFor(0.40, 0.0), 1e-9);
         assertEquals(1.0, IslandSizeScale.fadeWeightFor(1.00, 0.0), 1e-9);
+        assertEquals(0.0, IslandSizeScale.fadeWeightFor(2.50, 0.0), 1e-9);
+        assertEquals(0.15, IslandSizeScale.fadeWeightFor(2.50, 0.15), 1e-9);
         assertEquals(0.0, IslandSizeScale.fadeWeightFor(4.00, 0.0), 1e-9);
         assertEquals(0.15, IslandSizeScale.fadeWeightFor(4.00, 0.15), 1e-9);
         assertEquals(0.0, new IslandSizeScale(DensityFunctions.constant(-1.0), 4.00, 0.0).compute(new DummyContext(100, 64, 0)), 1e-9);
